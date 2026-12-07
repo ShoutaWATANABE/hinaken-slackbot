@@ -1,0 +1,27 @@
+{
+  "name": "@slackbot/admin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently \"tsx watch src/index.ts\" \"pnpm -C client dev\"",
+    "build": "tsc --noEmit && pnpm -C client build",
+    "start": "NODE_ENV=production tsx src/index.ts",
+    "lint": "tsc --noEmit",
+    "test": "echo \"no tests\""
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.13.7",
+    "@hono/standard-validator": "^0.4.1",
+    "@slackbot/db": "workspace:*",
+    "@slackbot/shared": "workspace:*",
+    "hono": "^4.6.14",
+    "valibot": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.3"
+  }
+}

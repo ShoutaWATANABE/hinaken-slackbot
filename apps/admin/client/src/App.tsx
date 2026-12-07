@@ -1,0 +1,35 @@
+import { Routes, Route, Link } from "react-router-dom";
+import ChannelsPage from "./routes/ChannelsPage.js";
+import MethodsPage from "./routes/MethodsPage.js";
+import SettingsPage from "./routes/SettingsPage.js";
+
+export default function App() {
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-white shadow">
+        <div className="mx-auto max-w-4xl px-4 py-4 flex items-center gap-4">
+          <h1 className="text-lg font-semibold">Slackbot Admin</h1>
+          <nav className="flex gap-4 text-sm">
+            <Link to="/channels" className="text-blue-600 hover:underline">
+              チャンネル
+            </Link>
+            <Link to="/methods" className="text-blue-600 hover:underline">
+              メソッド
+            </Link>
+            <Link to="/settings" className="text-blue-600 hover:underline">
+              設定
+            </Link>
+          </nav>
+        </div>
+      </header>
+      <main className="mx-auto max-w-4xl px-4 py-6">
+        <Routes>
+          <Route path="/" element={<ChannelsPage />} />
+          <Route path="/channels" element={<ChannelsPage />} />
+          <Route path="/methods" element={<MethodsPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}
