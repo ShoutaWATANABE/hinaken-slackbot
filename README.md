@@ -33,8 +33,8 @@ cp .env.example .env
 | `SLACK_APP_TOKEN` | `xapp-...`（Slack App → Basic Information → App-Level Tokens） |
 | `ADMIN_USERNAME` | 管理 UI の Basic Auth ユーザー名 |
 | `ADMIN_PASSWORD` | 管理 UI の Basic Auth パスワード |
-| `DB_PATH` | **絶対パス**で指定（bot と admin が同じ DB を共有するため） |
-| `CHANNEL_CREATED_NOTIFY_CHANNEL_ID` | `channel_created` 通知先チャンネル ID（`C...`） |
+| `DB_PATH` | **絶対パス**で指定（ローカル開発用。Docker では compose が `/data/slackbot.sqlite` で上書き） |
+| `NOTIFY_CHANNEL_ID` | 通知先チャンネル ID（`C...`）。DB に値がなければ env が fallback として使用 |
 
 > **DB_PATH は絶対パスで指定してください。**
 > 相対パス（`./slackbot.sqlite`）は各パッケージの cwd（`apps/bot`、`apps/admin`）に対して解決されるため、bot と admin で別々のファイルが作成され、管理 UI での変更が bot に反映されません。
@@ -71,13 +71,55 @@ pnpm dev:admin
 
 ## Docker での起動
 
+### 1. DB マイグレーション（初回のみ）
+
+コンテナ内の SQLite は共有ボリューム（`slackbot-data`）にマウントされますが、
+初回はホスト側でマイグレーションを実行してテーブルを作成してください。
+
 ```bash
-docker compose up -d
+# .env の DB_PATH をコンテナ内のパスに設定した上で実行
+# あるいは、一時ファイルにマイグレーションしてボリュームにコピーする
+pnpm db:migrate
 ```
 
-- bot: Socket Mode で Slack に接続
+> **注意**: `pnpm db:migrate` は `.env` の `DB_PATH` を使用します。
+> Docker の場合、DB はコンテナ内の `/data/slackbot.sqlite`（ボリューム `slackbot-data`）に
+> 置かれるため、ホストの `DB_PATH` とは別ファイルになります。
+>
+> 初回セットアップの手順:
+> 1. `docker compose up -d` でコンテナを起動
+> 2. bot コンテナ内でマイグレーションを実行:
+>    ```bash
+>    docker compose exec bot pnpm --filter @slackbot/db db:migrate
+>    ```
+> 3. コンテナを再起動:
+>    ```bash
+>    docker compose restart
+>    ```
+
+### 2. コンテナ起動
+
+```bash
+docker compose up -d --build
+```
+
+- bot: Socket Mode で Slack に接続（外部ポートなし）
 - admin: `127.0.0.1:3000` で管理 UI（Basic Auth）
 - SQLite: 共有ボリューム `/data/slackbot.sqlite`
+
+### 3. 確認
+
+```bash
+# ログ確認
+docker compose logs -f bot
+docker compose logs -f admin
+
+# admin UI アクセス
+# http://127.0.0.1:3000 （Basic Auth ログイン）
+
+# 停止
+docker compose down
+```
 
 ## テスト
 
