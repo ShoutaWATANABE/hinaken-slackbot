@@ -11,5 +11,7 @@ pnpm-debug.log
 drizzle
 *.sqlite
 *.sqlite3
+*.sqlite-shm
+*.sqlite-wal
 *.db
 .pnpm-store/
