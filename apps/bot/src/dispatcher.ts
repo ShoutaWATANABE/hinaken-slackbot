@@ -47,6 +47,8 @@ export function createDispatcher(deps: DispatcherDeps) {
           await deps.client.chat.postMessage({
             channel: event.channel,
             text: result.text,
+            ...(result.name && { name: result.name }),
+            ...(result.iconUrl && { icon_url: result.iconUrl }),
           });
         }
       } catch (err) {
