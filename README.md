@@ -73,29 +73,15 @@ pnpm dev:admin
 
 ### 1. DB マイグレーション（初回のみ）
 
-コンテナ内の SQLite は共有ボリューム（`slackbot-data`）にマウントされますが、
-初回はホスト側でマイグレーションを実行してテーブルを作成してください。
+コンテナ内の SQLite は共有ボリューム（`slackbot-data`）にマウントされます。
+初回は bot コンテナが起動する前にマイグレーションを実行してください
+（bot は起動時にテーブルが存在することを前提とするため、未マイグレーションだと
+クラッシュループになります）。
 
 ```bash
-# .env の DB_PATH をコンテナ内のパスに設定した上で実行
-# あるいは、一時ファイルにマイグレーションしてボリュームにコピーする
-pnpm db:migrate
+# 一時的なコンテナでマイグレーション実行（自動削除）
+docker compose run --rm bot pnpm --filter @slackbot/db db:migrate
 ```
-
-> **注意**: `pnpm db:migrate` は `.env` の `DB_PATH` を使用します。
-> Docker の場合、DB はコンテナ内の `/data/slackbot.sqlite`（ボリューム `slackbot-data`）に
-> 置かれるため、ホストの `DB_PATH` とは別ファイルになります。
->
-> 初回セットアップの手順:
-> 1. `docker compose up -d` でコンテナを起動
-> 2. bot コンテナ内でマイグレーションを実行:
->    ```bash
->    docker compose exec bot pnpm --filter @slackbot/db db:migrate
->    ```
-> 3. コンテナを再起動:
->    ```bash
->    docker compose restart
->    ```
 
 ### 2. コンテナ起動
 
