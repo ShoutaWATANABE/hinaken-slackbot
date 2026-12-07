@@ -21,11 +21,21 @@ services:
     environment:
       - DB_PATH=/data/slackbot.sqlite
       - PORT=3000
-    ports:
-      - "127.0.0.1:3000:3000"
+    # No host port binding; cloudflared accesses admin via the Docker network.
+    # For local access without tunnel, temporarily add: ports: ["127.0.0.1:3000:3000"]
     volumes:
       - slackbot-data:/data
     restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      - admin
+    restart: unless-stopped
+    # No ports exposed; cloudflared connects outbound to Cloudflare.
 
 volumes:
   slackbot-data:

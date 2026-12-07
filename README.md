@@ -69,9 +69,23 @@ pnpm dev:admin
    - `10 to HEX` → 10 を 16 進数に変換
 3. 管理 UI（`http://127.0.0.1:3000`）で Basic Auth ログイン後、channels / methods / settings を確認・変更
 
-## Docker での起動
+## Docker での起動（ローカル / Ubuntu サーバー共通）
 
-### 1. DB マイグレーション（初回のみ）
+### 1. Cloudflare Tunnel の設定（リモートアクセスする場合）
+
+1. [Cloudflare Zero Trust](https://one.dash.cloudflare.com/) → **Networks** → **Tunnels** → **Create a tunnel**
+2. トンネル名を入力（例: `slackbot-admin`）
+3. **Public Hostname** を追加:
+   - Subdomain: `admin`（または任意）
+   - Domain: 自分のドメイン
+   - Service: `http://admin:3000`
+4. トンネルトークン（`CLOUDFLARE_TUNNEL_TOKEN`）をコピー
+5. `.env` に `CLOUDFLARE_TUNNEL_TOKEN=<トークン>` を設定
+
+> **認証について**: 現在は Basic Auth（`ADMIN_USERNAME` / `ADMIN_PASSWORD`）のみ。
+> 将来 Slack OAuth / Cloudflare Access を追加する予定（spec §10-4）。
+
+### 2. DB マイグレーション（初回のみ）
 
 コンテナ内の SQLite は共有ボリューム（`slackbot-data`）にマウントされます。
 初回は bot コンテナが起動する前にマイグレーションを実行してください
@@ -83,28 +97,79 @@ pnpm dev:admin
 docker compose run --rm bot pnpm --filter @slackbot/db db:migrate
 ```
 
-### 2. コンテナ起動
+### 3. コンテナ起動
 
 ```bash
 docker compose up -d --build
 ```
 
-- bot: Socket Mode で Slack に接続（外部ポートなし）
-- admin: `127.0.0.1:3000` で管理 UI（Basic Auth）
-- SQLite: 共有ボリューム `/data/slackbot.sqlite`
+| コンテナ | 役割 | ポート |
+|---|---|---|
+| bot | Socket Mode で Slack に接続 | 外部に公開しない |
+| admin | 管理 UI（Basic Auth） | Docker ネットワーク内（cloudflared がアクセス） |
+| cloudflared | Cloudflare Tunnel（外向き接続のみ） | 外部に公開しない |
 
-### 3. 確認
+- SQLite: 共有ボリューム `/data/slackbot.sqlite`
+- 管理 UI アクセス: `https://admin.<your-domain>`（Cloudflare Tunnel 経由）
+
+### 4. 確認
 
 ```bash
 # ログ確認
 docker compose logs -f bot
 docker compose logs -f admin
+docker compose logs -f cloudflared
 
-# admin UI アクセス
-# http://127.0.0.1:3000 （Basic Auth ログイン）
+# admin UI アクセス（Tunnel 経由）
+# https://admin.<your-domain> （Basic Auth ログイン）
 
 # 停止
 docker compose down
+```
+
+## Ubuntu サーバーへのデプロイ
+
+### 前提
+
+- Ubuntu 22.04+ / Docker + Docker Compose 導入済み
+- Cloudflare にドメインが接続済み
+- Cloudflare Zero Trust でトンネル作成済み（上記「1. Cloudflare Tunnel の設定」）
+
+### 手順
+
+```bash
+# 1. リポジトリをクローン
+git clone <repo-url> /opt/slackbot
+cd /opt/slackbot
+
+# 2. 環境変数を設定
+cp .env.example .env
+#    → .env を編集（Slack トークン、ADMIN_*、DB_PATH、NOTIFY_CHANNEL_ID、CLOUDFLARE_TUNNEL_TOKEN）
+
+# 3. DB マイグレーション（初回のみ）
+docker compose run --rm bot pnpm --filter @slackbot/db db:migrate
+
+# 4. 起動
+docker compose up -d --build
+
+# 5. 確認
+docker compose logs -f bot
+# https://admin.<your-domain> で管理 UI にアクセス
+```
+
+### 更新
+
+```bash
+cd /opt/slackbot
+git pull
+docker compose up -d --build
+```
+
+### 停止・データ消去
+
+```bash
+docker compose down          # 停止（データは保持）
+docker compose down -v       # 停止 + SQLite ボリューム削除
 ```
 
 ## テスト
