@@ -6,6 +6,15 @@ import { createDispatcher } from "./dispatcher.js";
 
 const NOTIFY_CHANNEL_KEY = "notify_channel_id";
 
+/**
+ * Resolve the notification channel ID.
+ * Priority: DB (app_settings) > env (NOTIFY_CHANNEL_ID) > undefined.
+ * The env value is a fallback only — it is NOT written to the DB.
+ */
+function getNotifyChannelId(settingsRepo: SettingsRepository): string | undefined {
+  return settingsRepo.get(NOTIFY_CHANNEL_KEY)?.value ?? config.notifyChannelIdEnv;
+}
+
 async function main() {
   if (!config.slackBotToken || !config.slackAppToken) {
     console.error("Missing SLACK_BOT_TOKEN or SLACK_APP_TOKEN");
@@ -16,12 +25,6 @@ async function main() {
   const methodRepo = new MethodRepository(db);
   const settingsRepo = new SettingsRepository(db);
   methodRepo.seed();
-
-  // One-time migration: seed notify_channel_id from env if not yet in DB.
-  if (!settingsRepo.get(NOTIFY_CHANNEL_KEY) && config.notifyChannelIdEnv) {
-    settingsRepo.set(NOTIFY_CHANNEL_KEY, config.notifyChannelIdEnv);
-    console.log(`Seeded ${NOTIFY_CHANNEL_KEY} from env`);
-  }
 
   const app = new App({
     token: config.slackBotToken,
@@ -36,9 +39,9 @@ async function main() {
   });
 
   app.event("channel_created", async ({ event, client }) => {
-    const channelId = settingsRepo.get(NOTIFY_CHANNEL_KEY)?.value;
+    const channelId = getNotifyChannelId(settingsRepo);
     if (!channelId) {
-      console.warn("notify_channel_id not set; skipping channel_created notification");
+      console.warn("notify_channel_id not set (DB or env); skipping channel_created notification");
       return;
     }
     const name = (event as { name?: string }).name;
@@ -53,9 +56,9 @@ async function main() {
   app.event("emoji_changed", async ({ event, client }) => {
     const ev = event as { subtype?: string; name?: string };
     if (ev.subtype !== "add" || !ev.name) return;
-    const channelId = settingsRepo.get(NOTIFY_CHANNEL_KEY)?.value;
+    const channelId = getNotifyChannelId(settingsRepo);
     if (!channelId) {
-      console.warn("notify_channel_id not set; skipping emoji_changed notification");
+      console.warn("notify_channel_id not set (DB or env); skipping emoji_changed notification");
       return;
     }
     await client.chat.postMessage({
