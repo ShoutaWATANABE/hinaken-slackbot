@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, type Setting } from "../api.js";
 
+const NOTIFY_CHANNEL_KEY = "notify_channel_id";
+
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Setting[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,6 +38,9 @@ export default function SettingsPage() {
     }
   };
 
+  const notifySetting = settings.find((s) => s.key === NOTIFY_CHANNEL_KEY);
+  const otherSettings = settings.filter((s) => s.key !== NOTIFY_CHANNEL_KEY);
+
   return (
     <div>
       <h2 className="text-xl font-semibold mb-4">設定</h2>
@@ -44,6 +49,40 @@ export default function SettingsPage() {
         <p>読み込み中...</p>
       ) : (
         <>
+          {/* Notify channel (dedicated section) */}
+          <div className="bg-white shadow rounded p-4 mb-6">
+            <h3 className="text-lg font-medium mb-2">通知先チャンネル</h3>
+            <p className="text-sm text-gray-600 mb-3">
+              チャンネル作成通知・新スタンプ通知の投稿先。チャンネル ID（C... 形式）を指定してください。
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(NOTIFY_CHANNEL_KEY, newValue);
+              }}
+              className="flex gap-2 items-end"
+            >
+              <div>
+                <label className="block text-sm mb-1">チャンネル ID</label>
+                <input
+                  value={newValue}
+                  onChange={(e) => setNewValue(e.target.value)}
+                  placeholder="C0123456789"
+                  className="border rounded px-2 py-1 w-64"
+                  defaultValue={notifySetting?.value ?? ""}
+                />
+              </div>
+              <button type="submit" className="bg-blue-600 text-white px-4 py-1 rounded">
+                保存
+              </button>
+            </form>
+            {notifySetting && (
+              <p className="text-sm text-gray-500 mt-2">現在: {notifySetting.value}</p>
+            )}
+          </div>
+
+          {/* Other settings (generic key-value table) */}
+          <h3 className="text-lg font-medium mb-2">その他の設定</h3>
           <table className="w-full bg-white shadow rounded">
             <thead>
               <tr className="border-b">
@@ -53,7 +92,7 @@ export default function SettingsPage() {
               </tr>
             </thead>
             <tbody>
-              {settings.map((s) => (
+              {otherSettings.map((s) => (
                 <tr key={s.key} className="border-b">
                   <td className="p-2">{s.key}</td>
                   <td className="p-2">{s.value}</td>
@@ -67,7 +106,7 @@ export default function SettingsPage() {
                   </td>
                 </tr>
               ))}
-              {settings.length === 0 && (
+              {otherSettings.length === 0 && (
                 <tr>
                   <td colSpan={3} className="p-4 text-center text-gray-500">
                     設定はありません

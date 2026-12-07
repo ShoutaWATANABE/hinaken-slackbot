@@ -8,5 +8,6 @@ export const config = {
   slackBotToken: process.env.SLACK_BOT_TOKEN,
   slackAppToken: process.env.SLACK_APP_TOKEN,
   dbPath: process.env.DB_PATH ?? "./slackbot.sqlite",
-  channelCreatedNotifyChannelId: process.env.CHANNEL_CREATED_NOTIFY_CHANNEL_ID,
+  /** One-time seed for the notify channel (migrated to DB, then removed from .env). */
+  notifyChannelIdEnv: process.env.NOTIFY_CHANNEL_ID,
 };
