@@ -22,6 +22,9 @@ importers:
       '@slackbot/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      dotenv:
+        specifier: ^16.6.1
+        version: 16.6.1
       hono:
         specifier: ^4.6.14
         version: 4.13.23
