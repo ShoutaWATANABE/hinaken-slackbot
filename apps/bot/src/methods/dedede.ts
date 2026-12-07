@@ -14,8 +14,8 @@ function generateOne(): string {
 
 // Override the bot's icon and name for dedede replies.
 // When unset, Slack uses the app's default bot icon and name.
-const DEDEDE_ICON_URL = "https://example.com/dedede-icon.png";
-const DEDEDE_NAME = "デデデ大王";
+const DEDEDE_ICON_URL = "https://sc3.locondo.jp/contents/commodity_image/N0/N06002DU95308_1_l.jpg";
+const DEDEDE_NAME = "一般社団法人プププランド富くじ協会";
 
 export const dededeMethod: BotMethod = {
   id: "dedede",
@@ -42,8 +42,8 @@ export const dededeMethod: BotMethod = {
 
     if (n > 20) {
       const winCount = results.filter((r) => r === WIN_TEXT).length;
-      return { text: `${WIN_TEXT} x ${winCount}/${n}`, name: DEDEDE_NAME, iconUrl: DEDEDE_ICON_URL };
+      return { text: `${WIN_TEXT} x ${winCount}/${n}`, username: DEDEDE_NAME, iconUrl: DEDEDE_ICON_URL };
     }
-    return { text: results.join("\n"), name: DEDEDE_NAME, iconUrl: DEDEDE_ICON_URL };
+    return { text: results.join("\n"), username: DEDEDE_NAME, iconUrl: DEDEDE_ICON_URL };
   },
 };

@@ -17,8 +17,8 @@ export interface MethodContext {
 
 export interface MethodResult {
   text: string;
-  /** Override the bot's display name for this reply (chat.postMessage `name`). */
-  name?: string;
+  /** Override the bot's display name for this reply (chat.postMessage `username`). */
+  username?: string;
   /** Override the bot's icon for this reply (chat.postMessage `icon_url`). */
   iconUrl?: string;
 }
