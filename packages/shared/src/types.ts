@@ -23,12 +23,13 @@ export interface ChannelWithStatus extends AllowedChannel {
   is_registered: true;
 }
 
-export type MethodId = "dedede" | "dice" | "radix";
+export type MethodId = "dedede" | "dice" | "radix" | "help";
 
-export const METHOD_IDS: MethodId[] = ["dedede", "dice", "radix"];
+export const METHOD_IDS: MethodId[] = ["dedede", "dice", "radix", "help"];
 
 export const METHOD_LABELS: Record<MethodId, string> = {
   dedede: "デデデN連ガチャ",
   dice: "TRPGダイス",
   radix: "進数変換",
+  help: "ヘルプ",
 };
