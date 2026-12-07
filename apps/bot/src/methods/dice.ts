@@ -2,6 +2,10 @@ import type { BotMethod, MethodContext, MethodResult } from "./base.js";
 
 const DICE_RE = /^([1-9]\d*)D([1-9]\d*)$/i;
 
+// Override the bot's icon and name for dice replies.
+const DICE_ICON_EMOJI = ":456sai:";
+const DICE_USERNAME = "45組";
+
 export const diceMethod: BotMethod = {
   id: "dice",
   label: "TRPGダイス",
@@ -20,6 +24,6 @@ export const diceMethod: BotMethod = {
       rolls.push(r);
       sum += r;
     }
-    return { text: `${rolls.join(",")} \nsum: ${sum}` };
+    return { text: `${rolls.join(",")} \nsum: ${sum}`, username: DICE_USERNAME, iconEmoji: DICE_ICON_EMOJI };
   },
 };

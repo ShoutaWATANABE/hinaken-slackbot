@@ -21,6 +21,8 @@ export interface MethodResult {
   username?: string;
   /** Override the bot's icon for this reply (chat.postMessage `icon_url`). */
   iconUrl?: string;
+  /** Override the bot's icon with an emoji (chat.postMessage `icon_emoji`, e.g. ":456sai:"). */
+  iconEmoji?: string;
 }
 
 export interface BotMethod {

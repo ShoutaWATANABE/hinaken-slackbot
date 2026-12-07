@@ -44,12 +44,18 @@ export function createDispatcher(deps: DispatcherDeps) {
       try {
         const result = await method.execute(event.text, { event, client: deps.client });
         if (result?.text) {
+          // as_user: false is required to use username/icon_url/icon_emoji
+          // (Slack's Authorship type: these fields are only available when as_user is false).
+          // Cast to never because the conditional spread produces optional properties
+          // that don't match the Authorship union type precisely.
           await deps.client.chat.postMessage({
             channel: event.channel,
             text: result.text,
+            as_user: false,
             ...(result.username && { username: result.username }),
             ...(result.iconUrl && { icon_url: result.iconUrl }),
-          });
+            ...(result.iconEmoji && { icon_emoji: result.iconEmoji }),
+          } as never);
         }
       } catch (err) {
         console.error(`Method ${method.id} failed:`, err);
