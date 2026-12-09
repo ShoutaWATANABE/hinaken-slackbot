@@ -20,6 +20,11 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
+  if (res.status === 401) {
+    // Session expired or missing → bounce through the Slack login flow.
+    window.location.href = "/auth/slack/login";
+    throw new Error("Unauthorized");
+  }
   if (!res.ok) {
     throw new Error(`API error ${res.status}: ${await res.text()}`);
   }
@@ -27,7 +32,14 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
+export interface Me {
+  sub: string;
+  email?: string;
+  name?: string;
+}
+
 export const api = {
+  getMe: () => fetchJson<{ user: Me | null }>("/api/me"),
   getChannels: () => fetchJson<Channel[]>("/api/channels"),
   upsertChannel: (data: { channel_id: string; channel_name: string; enabled: boolean }) =>
     fetchJson<Channel>("/api/channels", { method: "POST", body: JSON.stringify(data) }),

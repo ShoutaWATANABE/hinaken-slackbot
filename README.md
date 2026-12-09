@@ -31,8 +31,11 @@ cp .env.example .env
 |---|---|
 | `SLACK_BOT_TOKEN` | `xoxb-...`（Slack App → OAuth & Permissions → OAuth Tokens） |
 | `SLACK_APP_TOKEN` | `xapp-...`（Slack App → Basic Information → App-Level Tokens） |
-| `ADMIN_USERNAME` | 管理 UI の Basic Auth ユーザー名 |
-| `ADMIN_PASSWORD` | 管理 UI の Basic Auth パスワード |
+| `SLACK_CLIENT_ID` | 管理 UI の Slack ログイン（OpenID Connect）用 Client ID |
+| `SLACK_CLIENT_SECRET` | 同 Client Secret（App-Levels Tokens ではなく App 本体の Basic Information から） |
+| `SLACK_WORKSPACE_ID` | ログインを許可するワークスペース ID（`T...`）。このワークスペースのメンバーのみ管理 UI にログイン可 |
+| `SLACK_REDIRECT_URI` | 省略可。Slack App → Basic Information → Redirect URLs に登録するコールバック URL（例: `https://admin.<your-domain>/auth/slack/callback`）。未設定時はリクエストから導出 |
+| `ADMIN_SESSION_SECRET` | 管理 UI セッション Cookie の署名鍵（`openssl rand -hex 32` で生成）。未設定だと起動時にエラー |
 | `DB_PATH` | **絶対パス**で指定（ローカル開発用。Docker では compose が `/data/slackbot.sqlite` で上書き） |
 | `NOTIFY_CHANNEL_ID` | 通知先チャンネル ID（`C...`）。DB に値がなければ env が fallback として使用 |
 
@@ -67,7 +70,28 @@ pnpm dev:admin
    - `デデデ3` → デデデ 3 連ガチャ
    - `2D6` → 2 個の 6 面サイコロ
    - `10 to HEX` → 10 を 16 進数に変換
-3. 管理 UI（`http://127.0.0.1:3000`）で Basic Auth ログイン後、channels / methods / settings を確認・変更
+3. 管理 UI（`http://127.0.0.1:3000`）で **Slack ログイン**（指定ワークスペースのメンバーのみ可）後、channels / methods / settings を確認・変更
+
+### Slack ログイン（管理 UI 認証）の設定
+
+管理 UI は [Slack OpenID Connect（Sign in with Slack）](https://docs.slack.dev/authentication/sign-in-with-slack/) による認証のみ 사용합니다。
+Cloudflare Access は不要です（既存の Access ポリシーは削除 / 無効化してください）。
+
+1. [api.slack.com/apps](https://api.slack.com/apps) で対象 App を開く
+2. 左サイドバーの **OAuth & Permissions** → **Redirect URLs** に
+   `https://<管理UIのホスト>/auth/slack/callback` を追加
+   （ローカル開発用に `http://127.0.0.1:3000/auth/slack/callback` も追加しておくと便利。
+   ※ 旧レガシー認証のドキュメントでは Basic Information 配に記載があるが、
+   現在の管理画面では OAuth & Permissions セクションに配置されている）
+3. **Basic Information** → **App Credentials** の Client ID / Client Secret を
+   `.env` の `SLACK_CLIENT_ID` / `SLACK_CLIENT_SECRET` に設定
+4. ログインを許可するワークスペースの ID（`T...`）を `SLACK_WORKSPACE_ID` に設定
+   （Bot Token で `auth.test` を呼んだ時の `team_id` と同じ値です）
+5. `ADMIN_SESSION_SECRET` を `openssl rand -hex 32` で生成して `.env` に設定
+
+ログイン時のワークスペース所属チェックは、Slack から返る id_token の
+`https://slack.com/team_id` クレームと `SLACK_WORKSPACE_ID` の一致で行われます。
+対象ワークスペースのメンバーでないユーザーは 403 でログイン拒否されます。
 
 ## Docker での起動（ローカル / Ubuntu サーバー共通）
 
@@ -82,8 +106,8 @@ pnpm dev:admin
 4. トンネルトークン（`CLOUDFLARE_TUNNEL_TOKEN`）をコピー
 5. `.env` に `CLOUDFLARE_TUNNEL_TOKEN=<トークン>` を設定
 
-> **認証について**: 現在は Basic Auth（`ADMIN_USERNAME` / `ADMIN_PASSWORD`）のみ。
-> 将来 Slack OAuth / Cloudflare Access を追加する予定（spec §10-4）。
+> **認証について**: 管理 UI は Slack OpenID Connect（Sign in with Slack）のみ。
+> 詳細は上の「Slack ログイン（管理 UI 認証）の設定」を参照。Cloudflare Access は不要。
 
 ### 2. DB マイグレーション（初回のみ）
 
@@ -106,7 +130,7 @@ docker compose up -d --build
 | コンテナ | 役割 | ポート |
 |---|---|---|
 | bot | Socket Mode で Slack に接続 | 外部に公開しない |
-| admin | 管理 UI（Basic Auth） | Docker ネットワーク内（cloudflared がアクセス） |
+| admin | 管理 UI（Slack OIDC ログイン） | Docker ネットワーク内（cloudflared がアクセス） |
 | cloudflared | Cloudflare Tunnel（外向き接続のみ） | 外部に公開しない |
 
 - SQLite: 共有ボリューム `/data/slackbot.sqlite`
@@ -121,7 +145,7 @@ docker compose logs -f admin
 docker compose logs -f cloudflared
 
 # admin UI アクセス（Tunnel 経由）
-# https://admin.<your-domain> （Basic Auth ログイン）
+# https://admin.<your-domain> （Slack ログイン）
 
 # 停止
 docker compose down
@@ -144,7 +168,8 @@ cd /opt/slackbot
 
 # 2. 環境変数を設定
 cp .env.example .env
-#    → .env を編集（Slack トークン、ADMIN_*、DB_PATH、NOTIFY_CHANNEL_ID、CLOUDFLARE_TUNNEL_TOKEN）
+#    → .env を編集（Slack トークン、SLACK_CLIENT_ID / SLACK_CLIENT_SECRET / SLACK_WORKSPACE_ID、
+#      ADMIN_SESSION_SECRET、DB_PATH、NOTIFY_CHANNEL_ID、CLOUDFLARE_TUNNEL_TOKEN）
 
 # 3. DB マイグレーション（初回のみ）
 docker compose run --rm bot pnpm --filter @slackbot/db db:migrate

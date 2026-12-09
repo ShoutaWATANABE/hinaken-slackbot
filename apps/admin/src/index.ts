@@ -1,11 +1,14 @@
+import { readFileSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
-import { basicAuth } from "hono/basic-auth";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { getDb, ChannelRepository, MethodRepository, SettingsRepository } from "@slackbot/db";
 import { METHOD_IDS, METHOD_LABELS } from "@slackbot/shared";
 import * as v from "valibot";
-import { config } from "./config.js";
+import { config, validateConfig } from "./config.js";
+import { registerAuthRoutes, sessionAuth } from "./auth.js";
+
+validateConfig(config);
 
 const db = getDb(config.dbPath);
 const channelRepo = new ChannelRepository(db);
@@ -15,7 +18,11 @@ methodRepo.seed();
 
 const app = new Hono();
 
-app.use("*", basicAuth({ username: config.adminUsername, password: config.adminPassword }));
+// Slack OIDC login + session-based auth (replaces the former basicAuth).
+// sessionAuth skips /auth/* paths itself, so registering it first keeps
+// /api/me (registered by registerAuthRoutes) behind the session check.
+app.use("*", sessionAuth(config));
+registerAuthRoutes(app, config);
 
 // Channels
 app.get("/api/channels", (c) => {
@@ -102,6 +109,15 @@ app.put("/api/settings", async (c) => {
 // Serve static SPA in production
 if (process.env.NODE_ENV === "production") {
   app.use("/*", serveStatic({ root: "./client/dist" }));
+  // SPA fallback: client-side routes (/channels, /methods, /settings) must
+  // serve index.html so BrowserRouter can handle them on direct access.
+  const indexHtml = readFileSync("./client/dist/index.html", "utf-8");
+  app.get("*", (c) => {
+    if (c.req.path.startsWith("/api/")) {
+      return c.json({ error: "not found" }, 404);
+    }
+    return c.html(indexHtml);
+  });
 }
 
 const port = config.port;

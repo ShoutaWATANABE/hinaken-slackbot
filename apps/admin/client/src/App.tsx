@@ -1,9 +1,16 @@
+import { useEffect, useState } from "react";
 import { Routes, Route, Link } from "react-router-dom";
+import { api, type Me } from "./api.js";
 import ChannelsPage from "./routes/ChannelsPage.js";
 import MethodsPage from "./routes/MethodsPage.js";
 import SettingsPage from "./routes/SettingsPage.js";
 
 export default function App() {
+  const [me, setMe] = useState<Me | null>(null);
+  useEffect(() => {
+    api.getMe().then((r) => setMe(r.user)).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen bg-gray-50">
       <header className="bg-white shadow">
@@ -20,6 +27,14 @@ export default function App() {
               設定
             </Link>
           </nav>
+          {me && (
+            <div className="ml-auto flex items-center gap-3 text-sm text-gray-600">
+              <span>{me.name ?? me.email ?? me.sub}</span>
+              <a href="/auth/logout" className="text-blue-600 hover:underline">
+                ログアウト
+              </a>
+            </div>
+          )}
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-6">
