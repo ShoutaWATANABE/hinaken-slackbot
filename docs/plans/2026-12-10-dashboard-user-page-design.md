@@ -53,7 +53,7 @@
 | エンドポイント | 返すもの |
 |---|---|
 | `GET /api/dashboard` | `kpi` / `daily[]` / `topRanking[]` / `bigGames[]` / `recentPlays[]` |
-| `GET /api/users/:userId` | `profile`(名前・アイコン・順位・軍資金)/ `stats` / `balanceHistory[]` / `chinchiroHands` / `chohanPicks` / `history[]` |
+| `GET /api/users/:userId` | `profile`(名前・アイコン・順位・軍資金)/ `stats` / `balanceHistory[]` / `style` / `chohanPicks` / `history[]` |
 
 ユーザー ID は `^[UW][A-Z0-9]{2,}$`(Slack のユーザー ID / デモ ID)だけを受け付け、それ以外は 400。
 
