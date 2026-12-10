@@ -16,7 +16,8 @@ bot ──Socket Mode (WebSocket)──▶ Slack
   `http://127.0.0.1:3000/auth/slack/callback` を Redirect URLs に登録しても
   `invalid redirect_uri` で拒否されるため、ローカルでも HTTPS の入口が必要になる。
 - 開発時の admin サーバー（:3000）は API とログイン処理だけを返し、画面は Vite（:5173）が配信する。
-  :3000 を直接開くとログイン後に `/` が 404 になるため、Caddy でパスごとに振り分ける。
+  admin が SPA を配信するのは `NODE_ENV=production` のときだけなので、`/` まで :3000 に送るとログイン後に 404 になる。
+  そのため Caddy でパスごとに振り分ける（なお :3000 を直接開くと、その前に `invalid redirect_uri` で止まる）。
 - admin は `x-forwarded-proto` / `x-forwarded-host` からコールバック URL を組み立てるので、
   Caddy 経由なら `SLACK_REDIRECT_URI` は空のままでよい。
 
@@ -114,7 +115,7 @@ cp .env.example .env
 | `SLACK_REDIRECT_URI` | 空のままでよい（Caddy 経由ならリクエストから導出される） |
 | `ADMIN_SESSION_SECRET` | `openssl rand -hex 32` で生成 |
 | `DB_PATH` | SQLite ファイルの**絶対パス**（README 参照） |
-| `NOTIFY_CHANNEL_ID` | 省略可。通知先チャンネルの ID（`C...`）。チャンネル詳細ダイアログの最下部で確認できる |
+| `NOTIFY_CHANNEL_ID` | 省略可。通知先チャンネルの ID（`C...`）。チャンネル詳細ダイアログの最下部で確認できる。`.env.example` のダミー値のままだとチャンネル作成・スタンプ追加の通知が `channel_not_found` で失敗するので、使わない場合は空にする |
 
 ## 4. DB マイグレーション
 
@@ -179,6 +180,7 @@ caddy run --config ~/.local/share/hinaken-dev-https/Caddyfile --adapter caddyfil
 - ブラウザで **https://127.0.0.1:3443** を開き、Slack ログイン後にチャンネル管理画面が表示される
   （`http://127.0.0.1:3000` や `http://localhost:5173` ではログインできない）
 - Slack のチャンネルで `/invite @hinaken-bot-dev` し、管理 UI のチャンネル管理にそのチャンネルを登録してから
+  （チャンネル ID `C...` はチャンネル詳細ダイアログの最下部で確認できる）
   `2D6` などを投稿すると bot が反応する
 
 ## トラブルシューティング
