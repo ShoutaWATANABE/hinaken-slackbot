@@ -28,7 +28,7 @@ Design: [2026-12-10-dashboard-user-page-design.md](./2026-12-10-dashboard-user-p
 - [ ] `packages/shared/src/demo.ts`(新規)— `DEMO_USER_PREFIX` / `DEMO_CHANNEL_PREFIX` / `DEMO_USERS`(8 人の ID・仮の名前・遊び方)(~10 分)
 - [ ] `packages/db/src/repositories/playStatsRepository.ts`(新規)— 2 テーブルを `UNION ALL` で `Play` にそろえる SQL、KPI・日別件数・大勝負・最近のプレイ・ユーザーの全プレイ(~45 分)
       - 丁半の `delta` を作る `CASE` を誤ると、収支と大勝負がずれる。型では分からないのでテストで固定する
-- [ ] `packages/db/src/stats.ts`(新規)— `summarizeUser(plays)`: ゲーム別成績・軍資金推移・役の回数・丁半の傾向(~30 分)
+- [ ] `packages/db/src/stats.ts`(新規)— `summarizeUser(plays)`: ゲーム別成績・軍資金推移・勝負のクセ・丁半の傾向(役の回数は実装後に勝負のクセへ置き換え)(~30 分)
       - 貸付をプレイ数や勝率に混ぜると勝率が下がって見える。テストで固定する
 - [ ] `packages/db/src/index.ts` — export 追加(~2 分)
 - [ ] `packages/db/src/*.test.ts` — マイグレーションを当てたインメモリ DB で検証(~30 分)
@@ -44,7 +44,7 @@ Design: [2026-12-10-dashboard-user-page-design.md](./2026-12-10-dashboard-user-p
 
 - [ ] `apps/admin/client/src/api.ts` — 型と関数を追加(~10 分)
 - [ ] `routes/DashboardPage.tsx` / `routes/UserPage.tsx`(新規)(~2 時間)
-- [ ] `components/charts/*`(新規)— Recharts の積み上げ棒・折れ線。色はトークンに合わせる(~45 分)
+- [ ] `components/charts.tsx`(新規)— Recharts の積み上げ棒・折れ線。色はトークンに合わせる(~45 分)
 - [ ] `App.tsx` — ルート追加、`/` → `/dashboard`(~5 分)
 - [ ] `AppShell.tsx:24-29` — ナビにダッシュボード追加。`:155-169` 左下のアバターと名前を `/users/<sub>` へのリンクに(~15 分)
 - [ ] `RankingPage.tsx` — 行から個人ページへ(~15 分)
