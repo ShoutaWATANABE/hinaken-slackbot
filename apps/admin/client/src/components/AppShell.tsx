@@ -153,7 +153,7 @@ function SidebarContent({
         <ThemeSwitcher collapsed={collapsed} />
         {me && (
           <div className={twMerge("flex items-center gap-2 px-1 py-1", collapsed && "flex-col")}>
-            <Avatar name={displayName} size="sm" />
+            <Avatar src={me.picture} name={displayName} size="sm" />
             {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px]">{displayName}</span>}
             {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
             <a
