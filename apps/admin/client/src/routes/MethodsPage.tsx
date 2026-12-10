@@ -1,12 +1,11 @@
 import { Sparkles } from "lucide-react";
 import { api, type Method } from "../api.js";
 import { useAsync } from "../lib/useAsync.js";
-import { Button } from "../components/ui/Button.js";
 import { EmptyState, ErrorState, PageHeader, TableSkeleton } from "../components/ui/Display.js";
 import { Switch } from "../components/ui/Switch.js";
 import { Cell, Column, Row, Table, TableBody, TableHeader } from "../components/ui/Table.js";
 import { toast } from "../components/ui/Toast.js";
-import { errorMessage } from "../components/ui/styles.js";
+import { errorMessage } from "../lib/errors.js";
 
 export default function MethodsPage() {
   const { data: methods, setData, error, loading, reload } = useAsync(api.getMethods);
@@ -31,11 +30,9 @@ export default function MethodsPage() {
       {loading ? (
         <TableSkeleton />
       ) : error ? (
-        <ErrorState message={error.message} onRetry={<Button onPress={reload}>再読み込み</Button>} />
+        <ErrorState message={error.message} onRetry={reload} />
       ) : !methods || methods.length === 0 ? (
-        <div className="rounded-card border border-dashed border-border">
-          <EmptyState icon={Sparkles} title="メソッドがありません" />
-        </div>
+        <EmptyState icon={Sparkles} title="メソッドがありません" />
       ) : (
         <Table aria-label="メソッド一覧">
           <TableHeader>

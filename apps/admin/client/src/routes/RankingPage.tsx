@@ -2,7 +2,6 @@ import { Trophy } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import { api } from "../api.js";
 import { useAsync } from "../lib/useAsync.js";
-import { Button } from "../components/ui/Button.js";
 import { Avatar, EmptyState, ErrorState, PageHeader, TableSkeleton } from "../components/ui/Display.js";
 import { Cell, Column, Row, Table, TableBody, TableHeader } from "../components/ui/Table.js";
 
@@ -27,11 +26,9 @@ export default function RankingPage() {
       {loading ? (
         <TableSkeleton rows={5} />
       ) : error ? (
-        <ErrorState message={error.message} onRetry={<Button onPress={reload}>再読み込み</Button>} />
+        <ErrorState message={error.message} onRetry={reload} />
       ) : !entries || entries.length === 0 ? (
-        <div className="rounded-card border border-dashed border-border">
-          <EmptyState icon={Trophy} title="まだ軍資金を持つユーザーがいません" />
-        </div>
+        <EmptyState icon={Trophy} title="まだ軍資金を持つユーザーがいません" />
       ) : (
         <Table aria-label="長者番付">
           <TableHeader>

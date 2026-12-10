@@ -53,9 +53,6 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource-variable/noto-sans-jp':
-        specifier: ^5.3.2
-        version: 5.3.2
       '@react-aria/button':
         specifier: ^3.11.0
         version: 3.15.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -159,9 +156,6 @@ importers:
       tailwindcss:
         specifier: ^4.0.0
         version: 4.3.5
-      tailwindcss-react-aria-components:
-        specifier: ^2.2.0
-        version: 2.2.0(tailwindcss@4.3.5)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -1083,9 +1077,6 @@ packages:
 
   '@fontsource-variable/inter@5.3.1':
     resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
-
-  '@fontsource-variable/noto-sans-jp@5.3.2':
-    resolution: {integrity: sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA==}
 
   '@hono/node-server@1.19.19':
     resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
@@ -2741,11 +2732,6 @@ packages:
     peerDependencies:
       tailwindcss: '*'
 
-  tailwindcss-react-aria-components@2.2.0:
-    resolution: {integrity: sha512-iNVDSQd6haXWiu4RakjaYnCUnLw/nOEFSFHEelFeIkT/0f8HSrJ23fwt59F93yNw4FrjjHDXIGHgEtqProNcmQ==}
-    peerDependencies:
-      tailwindcss: ^4.0.0
-
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
 
@@ -3502,8 +3488,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/inter@5.3.1': {}
-
-  '@fontsource-variable/noto-sans-jp@5.3.2': {}
 
   '@hono/node-server@1.19.19(hono@4.13.23)':
     dependencies:
@@ -5245,10 +5229,6 @@ snapshots:
   tailwind-variants@0.3.1(tailwindcss@4.3.5):
     dependencies:
       tailwind-merge: 2.5.4
-      tailwindcss: 4.3.5
-
-  tailwindcss-react-aria-components@2.2.0(tailwindcss@4.3.5):
-    dependencies:
       tailwindcss: 4.3.5
 
   tailwindcss@4.3.5: {}

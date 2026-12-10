@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { api, type Me } from "./api.js";
 import { AppShell } from "./components/AppShell.js";
 import { Toaster } from "./components/ui/Toast.js";
@@ -18,7 +18,7 @@ export default function App() {
     <>
       <AppShell me={me}>
         <Routes>
-          <Route path="/" element={<ChannelsPage />} />
+          <Route path="/" element={<Navigate to="/channels" replace />} />
           <Route path="/channels" element={<ChannelsPage />} />
           <Route path="/methods" element={<MethodsPage />} />
           <Route path="/ranking" element={<RankingPage />} />

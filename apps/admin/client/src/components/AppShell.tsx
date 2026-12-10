@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Dialog, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import { Dialog, Link, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import {
   Hash,
   LogOut,
@@ -18,7 +18,7 @@ import {
 import { twMerge } from "tailwind-merge";
 import type { Me } from "../api.js";
 import { useTheme, type ThemePreference } from "../lib/theme.js";
-import { Button } from "./ui/Button.js";
+import { Button, buttonStyles } from "./ui/Button.js";
 import { Avatar } from "./ui/Display.js";
 import { focusRing } from "./ui/styles.js";
 
@@ -108,7 +108,6 @@ function SidebarContent({
   collapsed: boolean;
   onToggleCollapsed?: () => void;
 }) {
-  const { pathname } = useLocation();
   const displayName = me ? (me.name ?? me.email ?? me.sub) : null;
 
   return (
@@ -125,27 +124,24 @@ function SidebarContent({
 
       <nav aria-label="メイン" className="flex-1 px-2 py-2">
         <ul className="flex flex-col gap-0.5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
-            // "/" はチャンネル一覧と同じ画面なので、チャンネルを選択中として扱う
-            const active = pathname === to || (to === "/channels" && pathname === "/");
-            return (
-              <li key={to}>
-                <NavLink
-                  to={to}
-                  aria-current={active ? "page" : undefined}
-                  title={collapsed ? label : undefined}
-                  className={twMerge(
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  twMerge(
                     "flex h-9 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-md:h-11",
-                    active && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
+                    isActive && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
                     collapsed && "justify-center px-0",
-                  )}
-                >
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
-                </NavLink>
-              </li>
-            );
-          })}
+                  )
+                }
+              >
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+              </NavLink>
+            </li>
+          ))}
         </ul>
       </nav>
 
@@ -156,14 +152,13 @@ function SidebarContent({
             <Avatar src={me.picture} name={displayName} size="sm" />
             {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px]">{displayName}</span>}
             {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
-            <a
+            <Link
               href="/auth/logout"
               aria-label="ログアウト"
-              title="ログアウト"
-              className="flex size-8 shrink-0 items-center justify-center rounded-control text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-md:size-11"
+              className={buttonStyles({ variant: "ghost", size: "icon" })}
             >
               <LogOut aria-hidden className="size-4" />
-            </a>
+            </Link>
           </div>
         )}
         {onToggleCollapsed && (

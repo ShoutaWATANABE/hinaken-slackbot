@@ -9,7 +9,7 @@ import { Card, EmptyState, ErrorState, PageHeader, Skeleton, TableSkeleton } fro
 import { Cell, Column, Row, Table, TableBody, TableHeader } from "../components/ui/Table.js";
 import { TextField } from "../components/ui/TextField.js";
 import { toast } from "../components/ui/Toast.js";
-import { errorMessage } from "../components/ui/styles.js";
+import { errorMessage } from "../lib/errors.js";
 
 const NOTIFY_CHANNEL_KEY = "notify_channel_id";
 
@@ -49,7 +49,7 @@ export default function SettingsPage() {
     return (
       <>
         <PageHeader title="設定" />
-        <ErrorState message={error.message} onRetry={<Button onPress={reload}>再読み込み</Button>} />
+        <ErrorState message={error.message} onRetry={reload} />
       </>
     );
   }
@@ -82,9 +82,7 @@ export default function SettingsPage() {
         </div>
 
         {otherSettings.length === 0 ? (
-          <div className="rounded-card border border-dashed border-border">
-            <EmptyState icon={SlidersHorizontal} title="設定はありません" />
-          </div>
+          <EmptyState icon={SlidersHorizontal} title="設定はありません" />
         ) : (
           <Table aria-label="その他の設定">
             <TableHeader>

@@ -57,7 +57,6 @@ export function useTheme() {
       // 保存できなくても、この画面の間は反映する
     }
     current = next;
-    applyTheme(next);
     listeners.forEach((l) => l());
   }, []);
 

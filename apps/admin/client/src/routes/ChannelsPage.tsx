@@ -10,7 +10,7 @@ import { Switch } from "../components/ui/Switch.js";
 import { Cell, Column, Row, Table, TableBody, TableHeader } from "../components/ui/Table.js";
 import { TextField } from "../components/ui/TextField.js";
 import { toast } from "../components/ui/Toast.js";
-import { errorMessage } from "../components/ui/styles.js";
+import { errorMessage } from "../lib/errors.js";
 
 export default function ChannelsPage() {
   const { data: channels, setData, error, loading, reload } = useAsync(api.getChannels);
@@ -61,16 +61,14 @@ export default function ChannelsPage() {
       {loading ? (
         <TableSkeleton />
       ) : error ? (
-        <ErrorState message={error.message} onRetry={<Button onPress={reload}>再読み込み</Button>} />
+        <ErrorState message={error.message} onRetry={reload} />
       ) : !channels || channels.length === 0 ? (
-        <div className="rounded-card border border-dashed border-border">
-          <EmptyState
-            icon={Hash}
-            title="登録されたチャンネルはありません"
-            description="チャンネルを追加すると、ボットがそのチャンネルを監視します"
-            action={addButton}
-          />
-        </div>
+        <EmptyState
+          icon={Hash}
+          title="登録されたチャンネルはありません"
+          description="チャンネルを追加すると、ボットがそのチャンネルを監視します"
+          action={addButton}
+        />
       ) : (
         <Table aria-label="チャンネル一覧">
           <TableHeader>

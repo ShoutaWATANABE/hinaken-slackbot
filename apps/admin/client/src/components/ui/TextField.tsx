@@ -9,7 +9,7 @@ import {
 } from "react-aria-components";
 import { twMerge } from "tailwind-merge";
 
-export const inputStyles =
+const inputStyles =
   "h-9 w-full rounded-control border border-border bg-surface px-3 text-fg outline-none transition-colors placeholder:text-fg-muted/70 data-[focused]:border-accent data-[focused]:ring-2 data-[focused]:ring-accent/20 data-[invalid]:border-danger max-md:h-11";
 
 export interface TextFieldProps extends RACTextFieldProps {

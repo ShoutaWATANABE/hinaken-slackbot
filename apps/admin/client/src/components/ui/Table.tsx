@@ -3,13 +3,11 @@ import {
   Column as RACColumn,
   Row as RACRow,
   Table as RACTable,
-  TableBody as RACTableBody,
   TableHeader as RACTableHeader,
   composeRenderProps,
   type CellProps,
   type ColumnProps,
   type RowProps,
-  type TableBodyProps,
   type TableHeaderProps,
   type TableProps,
 } from "react-aria-components";
@@ -49,9 +47,7 @@ export function Column({ className, ...props }: ColumnProps) {
   );
 }
 
-export function TableBody<T extends object>(props: TableBodyProps<T>) {
-  return <RACTableBody {...props} />;
-}
+export { TableBody } from "react-aria-components";
 
 export function Row<T extends object>({ className, ...props }: RowProps<T>) {
   return (

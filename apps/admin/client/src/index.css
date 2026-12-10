@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@plugin "tailwindcss-react-aria-components";
 
 /* ダークモードは <html class="dark"> で切り替える(index.html と lib/theme.ts が付け外しする) */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -10,7 +9,8 @@
  * コンポーネントは bg-surface / text-fg-muted のようにトークン名で書く。
  */
 @theme {
-  --font-sans: "Inter Variable", "Noto Sans JP Variable", ui-sans-serif, system-ui, sans-serif;
+  /* 和文は OS のフォントを使う(Web フォントで数 MB を配らない) */
+  --font-sans: "Inter Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-bg: var(--app-bg);
