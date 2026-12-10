@@ -262,7 +262,7 @@ function HistorySection({ history }: { history: UserPageData["history"] }) {
   return (
     <Section
       title="対戦履歴"
-      note={`新しい順に最大 ${history.length} 件`}
+      note={`新しい順に ${history.length} 件`}
       action={
         <ToggleButtonGroup
           aria-label="ゲームで絞り込む"
