@@ -215,7 +215,7 @@ function ThemeSwitcher({ collapsed }: { collapsed: boolean }) {
           key={id}
           id={id}
           aria-label={label}
-          className={`${focusRing} flex h-7 flex-1 cursor-pointer items-center justify-center rounded-[4px] text-fg-muted transition-colors data-[hovered]:text-fg data-[selected]:bg-surface data-[selected]:text-fg data-[selected]:shadow-sm max-md:h-9`}
+          className={`${focusRing} flex h-7 ${collapsed ? "w-full" : "flex-1"} cursor-pointer items-center justify-center rounded-[4px] text-fg-muted transition-colors data-[hovered]:text-fg data-[selected]:bg-surface data-[selected]:text-fg data-[selected]:shadow-sm max-md:h-9`}
         >
           <Icon aria-hidden className="size-4" />
         </ToggleButton>
