@@ -50,6 +50,12 @@ importers:
 
   apps/admin/client:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource-variable/noto-sans-jp':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@react-aria/button':
         specifier: ^3.11.0
         version: 3.15.1(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -110,12 +116,18 @@ importers:
       '@slackbot/shared':
         specifier: workspace:*
         version: link:../../../packages/shared
+      lucide-react:
+        specifier: ^1.89.0
+        version: 1.89.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: ^19.0.0
         version: 19.3.1
       react-aria:
         specifier: ^3.36.0
         version: 3.54.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react-aria-components:
+        specifier: ^1.23.0
+        version: 1.23.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-dom:
         specifier: ^19.0.0
         version: 19.3.1(react@19.3.1)
@@ -147,6 +159,9 @@ importers:
       tailwindcss:
         specifier: ^4.0.0
         version: 4.3.5
+      tailwindcss-react-aria-components:
+        specifier: ^2.2.0
+        version: 2.2.0(tailwindcss@4.3.5)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -1065,6 +1080,12 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
+
+  '@fontsource-variable/noto-sans-jp@5.3.2':
+    resolution: {integrity: sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA==}
 
   '@hono/node-server@1.19.19':
     resolution: {integrity: sha512-Fy9R7PACOzHU9LDpfnuzVyuVYevKQRcEG2mZhmfc+DRdmayEd3RVfa2XOt2IgGcPNgA77Yk63KBszepcMFK5Ng==}
@@ -2341,6 +2362,15 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
+  lucide-react@1.89.0:
+    resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
@@ -2710,6 +2740,11 @@ packages:
     engines: {node: '>=16.x', pnpm: '>=7.x'}
     peerDependencies:
       tailwindcss: '*'
+
+  tailwindcss-react-aria-components@2.2.0:
+    resolution: {integrity: sha512-iNVDSQd6haXWiu4RakjaYnCUnLw/nOEFSFHEelFeIkT/0f8HSrJ23fwt59F93yNw4FrjjHDXIGHgEtqProNcmQ==}
+    peerDependencies:
+      tailwindcss: ^4.0.0
 
   tailwindcss@4.3.5:
     resolution: {integrity: sha512-FcQk9BuffmEHJP2G0XmB2SplU1aLTI7j07Kunk+U74Ny+XiWOtzXz9aujFZ/avntw1e2cOv/3PkgzflQ7gX2vQ==}
@@ -3465,6 +3500,10 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@fontsource-variable/inter@5.3.1': {}
+
+  '@fontsource-variable/noto-sans-jp@5.3.2': {}
 
   '@hono/node-server@1.19.19(hono@4.13.23)':
     dependencies:
@@ -4791,6 +4830,12 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
+  lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.3
+
   magic-string@0.30.21:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -5200,6 +5245,10 @@ snapshots:
   tailwind-variants@0.3.1(tailwindcss@4.3.5):
     dependencies:
       tailwind-merge: 2.5.4
+      tailwindcss: 4.3.5
+
+  tailwindcss-react-aria-components@2.2.0(tailwindcss@4.3.5):
+    dependencies:
       tailwindcss: 4.3.5
 
   tailwindcss@4.3.5: {}
