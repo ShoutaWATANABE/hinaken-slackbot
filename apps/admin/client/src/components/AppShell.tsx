@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Dialog, Link, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import { Dialog, DialogTrigger, Link, Popover, ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import {
   Hash,
   LayoutDashboard,
   LogOut,
-  Menu,
   Monitor,
   Moon,
   PanelLeftClose,
@@ -14,6 +13,7 @@ import {
   Sparkles,
   Sun,
   Trophy,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { twMerge } from "tailwind-merge";
@@ -31,6 +31,9 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/settings", label: "設定", icon: Settings },
 ];
 
+/** スマホのフローティングフッターに並べる画面。残りは自分のアイコンのメニューにまとめる */
+const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => ["/channels", "/methods", "/ranking"].includes(item.to));
+
 const COLLAPSED_KEY = "sidebar-collapsed";
 
 function readCollapsed(): boolean {
@@ -41,15 +44,9 @@ function readCollapsed(): boolean {
   }
 }
 
-/** 左サイドバー + 本文の枠。768px 未満ではサイドバーをドロワーにする */
+/** 左サイドバー + 本文の枠。768px 未満ではサイドバーの代わりに、下に浮かぶフッターを出す */
 export function AppShell({ me, children }: { me: Me | null; children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const { pathname } = useLocation();
-
-  // ページを移ったらドロワーを閉じる
-  useEffect(() => setDrawerOpen(false), [pathname]);
-
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -74,28 +71,14 @@ export function AppShell({ me, children }: { me: Me | null; children: ReactNode 
         <SidebarContent me={me} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       </aside>
 
-      {/* モバイル: 上部バー + ドロワー */}
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/90 px-2 backdrop-blur md:hidden">
-        <Button variant="ghost" size="icon" aria-label="メニューを開く" onPress={() => setDrawerOpen(true)}>
-          <Menu aria-hidden className="size-5" />
-        </Button>
-        <span className="font-semibold">Slackbot Admin</span>
-      </header>
-      <ModalOverlay
-        isOpen={drawerOpen}
-        onOpenChange={setDrawerOpen}
-        isDismissable
-        className="fixed inset-0 z-40 bg-black/40 data-[entering]:animate-fade-in data-[exiting]:animate-fade-out md:hidden"
-      >
-        <Modal className="h-full w-72 max-w-[85vw] border-r border-border bg-surface shadow-xl data-[entering]:animate-slide-in-left data-[exiting]:animate-slide-out-left">
-          <Dialog aria-label="メニュー" className="h-full outline-none">
-            <SidebarContent me={me} collapsed={false} />
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      {/* モバイル: 親指の届く位置に浮かぶフッター */}
+      <MobileFooter me={me} />
 
       <main className="min-w-0 flex-1">
-        <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">{children}</div>
+        {/* フッターに隠れないよう、スマホでは下に余白を取る */}
+        <div className="mx-auto max-w-5xl px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-10">
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -197,6 +180,100 @@ function SidebarContent({
         )}
       </div>
     </div>
+  );
+}
+
+const footerItemClass =
+  "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-fg-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none";
+
+
+function MobileFooter({ me }: { me: Me | null }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const displayName = me ? (me.name ?? me.email ?? me.sub) : null;
+  // メニューにまとめた画面にいる間は、アイコンを選択中の色にする
+  const menuActive = ["/dashboard", "/settings", me ? `/users/${me.sub}` : null].includes(pathname);
+
+  // ページを移ったらメニューを閉じる
+  useEffect(() => setMenuOpen(false), [pathname]);
+
+  return (
+    <nav
+      aria-label="メイン"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex gap-1 rounded-2xl border border-border bg-surface/90 p-1 shadow-lg backdrop-blur md:hidden"
+    >
+      {MOBILE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        <NavLink
+          key={to}
+          to={to}
+          className={({ isActive }) => twMerge(footerItemClass, isActive && "bg-accent-soft font-medium text-accent")}
+        >
+          <Icon aria-hidden className="size-5" />
+          <span className="truncate">{label}</span>
+        </NavLink>
+      ))}
+
+      <DialogTrigger isOpen={menuOpen} onOpenChange={setMenuOpen}>
+        <Button
+          variant="ghost"
+          aria-label="メニュー(テーマ・ダッシュボード・マイページ・設定・ログアウト)"
+          className={twMerge(footerItemClass, "h-14 px-0", menuActive && "bg-accent-soft font-medium text-accent")}
+        >
+          {me ? <Avatar src={me.picture} name={displayName} size="sm" /> : <UserRound aria-hidden className="size-5" />}
+          <span className="truncate">メニュー</span>
+        </Button>
+        <Popover
+          placement="top end"
+          offset={12}
+          className="w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border bg-surface p-2 shadow-xl outline-none data-[entering]:animate-pop-in data-[exiting]:animate-pop-out"
+        >
+          <Dialog aria-label="メニュー" className="flex flex-col gap-1 outline-none">
+            {me && (
+              <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+                <Avatar src={me.picture} name={displayName} size="md" />
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{displayName}</span>
+              </div>
+            )}
+            <ThemeSwitcher collapsed={false} />
+            <ul className="mt-1 flex flex-col gap-0.5">
+              <MenuLink to="/dashboard" label="ダッシュボード" icon={LayoutDashboard} />
+              {me && <MenuLink to={`/users/${me.sub}`} label="マイページ" icon={UserRound} />}
+              <MenuLink to="/settings" label="設定" icon={Settings} />
+            </ul>
+            <div className="mt-1 border-t border-border pt-1">
+              {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
+              <Link
+                href="/auth/logout"
+                className="flex h-11 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+              >
+                <LogOut aria-hidden className="size-4" />
+                ログアウト
+              </Link>
+            </div>
+          </Dialog>
+        </Popover>
+      </DialogTrigger>
+    </nav>
+  );
+}
+
+function MenuLink({ to, label, icon: Icon }: { to: string; label: string; icon: LucideIcon }) {
+  return (
+    <li>
+      <NavLink
+        to={to}
+        end
+        className={({ isActive }) =>
+          twMerge(
+            "flex h-11 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+            isActive && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
+          )
+        }
+      >
+        <Icon aria-hidden className="size-4 shrink-0" />
+        {label}
+      </NavLink>
+    </li>
   );
 }
 

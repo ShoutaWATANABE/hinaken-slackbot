@@ -28,12 +28,31 @@ export interface PickStats {
   wins: number;
 }
 
+/**
+ * 勝負のクセ。役の出方のように確率で皆同じ値に収束するものではなく、
+ * 本人の賭け方・遊び方で差が出る数字だけを集める(貸付は含まない)。
+ */
+export interface PlayStyle {
+  /** 賭け金の平均。勝負がなければ null。 */
+  avgBet: number | null;
+  /** 勝負の直前の軍資金に対して、平均で何割を賭けたか。勝負がなければ null。 */
+  avgBetRatio: number | null;
+  /** 軍資金を全額賭けた勝負の回数と、そのうち勝った回数。 */
+  allIn: PickStats;
+  /** 最長の連勝・連敗(引き分けで途切れる)。 */
+  longestWinStreak: number;
+  longestLoseStreak: number;
+  /** 軍資金の最高額と、初めてその額になった時刻。履歴がなければ null。 */
+  peak: BalancePoint | null;
+  /** 日本時間の時間帯(0〜23 時)ごとの勝負の数。 */
+  hourly: number[];
+}
+
 export interface UserSummary {
   stats: Record<GameId | "total", GameStats>;
   /** 軍資金の推移。先頭は最初の勝負の直前の残高。 */
   balanceHistory: BalancePoint[];
-  /** 子として出したチンチロの役(pinzoro / zorome / shigoro / me / menashi / hifumi)の回数。 */
-  chinchiroHands: Record<string, number>;
+  style: PlayStyle;
   chohanPicks: { cho: PickStats; han: PickStats };
 }
 
@@ -62,7 +81,20 @@ function add(s: GameStats, p: Play): void {
 /** 1 ユーザーの全履歴(古い順)から成績をまとめる。 */
 export function summarizeUser(plays: readonly Play[]): UserSummary {
   const stats = { chohan: emptyStats(), chinchiro: emptyStats(), total: emptyStats() };
-  const chinchiroHands: Record<string, number> = {};
+  const style: PlayStyle = {
+    avgBet: null,
+    avgBetRatio: null,
+    allIn: { plays: 0, wins: 0 },
+    longestWinStreak: 0,
+    longestLoseStreak: 0,
+    peak: null,
+    hourly: Array.from({ length: 24 }, () => 0),
+  };
+  let betSum = 0;
+  let ratioSum = 0;
+  let ratioCount = 0;
+  let winStreak = 0;
+  let loseStreak = 0;
   const chohanPicks = { cho: { plays: 0, wins: 0 }, han: { plays: 0, wins: 0 } };
   const balanceHistory: BalancePoint[] = [];
 
@@ -76,9 +108,23 @@ export function summarizeUser(plays: readonly Play[]): UserSummary {
     balanceHistory.push({ at: p.created_at, balance: p.balance_after });
 
     if (p.outcome === "grant") continue;
-    if (p.game === "chinchiro" && p.player_hand) {
-      chinchiroHands[p.player_hand] = (chinchiroHands[p.player_hand] ?? 0) + 1;
+
+    const before = p.balance_after - p.delta;
+    betSum += p.bet;
+    if (before > 0) {
+      ratioSum += Math.min(1, p.bet / before);
+      ratioCount++;
     }
+    if (before > 0 && p.bet >= before) {
+      style.allIn.plays++;
+      if (p.outcome === "win") style.allIn.wins++;
+    }
+    winStreak = p.outcome === "win" ? winStreak + 1 : 0;
+    loseStreak = p.outcome === "lose" ? loseStreak + 1 : 0;
+    style.longestWinStreak = Math.max(style.longestWinStreak, winStreak);
+    style.longestLoseStreak = Math.max(style.longestLoseStreak, loseStreak);
+    style.hourly[jstHour(p.created_at)]++;
+
     if (p.game === "chohan" && p.pick) {
       chohanPicks[p.pick].plays++;
       if (p.outcome === "win") chohanPicks[p.pick].wins++;
@@ -88,7 +134,18 @@ export function summarizeUser(plays: readonly Play[]): UserSummary {
   for (const s of Object.values(stats)) {
     s.winRate = s.plays > 0 ? s.wins / s.plays : null;
   }
-  return { stats, balanceHistory, chinchiroHands, chohanPicks };
+  const playCount = stats.total.plays;
+  style.avgBet = playCount > 0 ? betSum / playCount : null;
+  style.avgBetRatio = ratioCount > 0 ? ratioSum / ratioCount : null;
+  for (const point of balanceHistory) {
+    if (!style.peak || point.balance > style.peak.balance) style.peak = point;
+  }
+  return { stats, balanceHistory, style, chohanPicks };
+}
+
+/** ISO 時刻の、日本時間での時(0〜23)。 */
+function jstHour(iso: string): number {
+  return (new Date(iso).getUTCHours() + 9) % 24;
 }
 
 /** 日本時間の日付 YYYY-MM-DD。 */

@@ -99,7 +99,16 @@ export interface UserPageData {
   summary: {
     stats: Record<GameId | "total", GameStats>;
     balanceHistory: { at: string; balance: number }[];
-    chinchiroHands: Record<string, number>;
+    style: {
+      avgBet: number | null;
+      avgBetRatio: number | null;
+      allIn: { plays: number; wins: number };
+      longestWinStreak: number;
+      longestLoseStreak: number;
+      peak: { at: string; balance: number } | null;
+      /** 日本時間の 0〜23 時ごとの勝負の数 */
+      hourly: number[];
+    };
     chohanPicks: { cho: { plays: number; wins: number }; han: { plays: number; wins: number } };
   };
   /** 新しい順 */

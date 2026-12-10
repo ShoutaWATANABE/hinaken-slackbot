@@ -4,7 +4,7 @@ import { Dices } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import { api, type GameId, type GameStats, type UserPageData } from "../api.js";
 import { useAsync } from "../lib/useAsync.js";
-import { GAME_LABELS, HAND_LABELS, formatBalance, formatPercent } from "../lib/format.js";
+import { GAME_LABELS, formatBalance, formatDate, formatPercent } from "../lib/format.js";
 import { BalanceChart } from "../components/charts.js";
 import { Delta, PlayList } from "../components/PlayParts.js";
 import { Avatar, Card, EmptyState, ErrorState, PageHeader, Section, Skeleton } from "../components/ui/Display.js";
@@ -72,8 +72,8 @@ function UserBody({ data }: { data: UserPageData }) {
           </Section>
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <Section title="チンチロで出した役" note="親の役で決着して振らなかった回は含みません">
-              <HandBars hands={summary.chinchiroHands} />
+            <Section title="勝負のクセ" note="貸付を除いた勝負から">
+              <PlayStyleSummary style={summary.style} />
             </Section>
             <Section title="丁半の張り方">
               <PickSplit picks={summary.chohanPicks} />
@@ -143,31 +143,81 @@ function StatsTable({ stats }: { stats: UserPageData["summary"]["stats"] }) {
   );
 }
 
-/** 役ごとの回数(1 系列なので単色の横棒。数は棒の横に直接書く) */
-function HandBars({ hands }: { hands: Record<string, number> }) {
-  const total = Object.values(hands).reduce((a, b) => a + b, 0);
-  if (total === 0) return <p className="px-4 py-6 text-center text-fg-muted">まだ役が出ていません</p>;
-  const max = Math.max(...Object.values(hands));
+type PlayStyle = UserPageData["summary"]["style"];
+
+/** 賭け方・連勝・最高額。確率で皆同じに収束せず、本人の遊び方で差が出る数字 */
+function PlayStyleSummary({ style }: { style: PlayStyle }) {
+  const items: { label: string; value: ReactNode; note?: string }[] = [
+    {
+      label: "平均の賭け金",
+      value: style.avgBet === null ? "—" : formatBalance(Math.round(style.avgBet)),
+      note: style.avgBetRatio === null ? undefined : `軍資金の ${formatPercent(style.avgBetRatio)}`,
+    },
+    {
+      label: "全額勝負",
+      value: `${style.allIn.plays} 回`,
+      note: style.allIn.plays > 0 ? `勝率 ${formatPercent(style.allIn.wins / style.allIn.plays)}` : undefined,
+    },
+    { label: "最長の連勝 / 連敗", value: `${style.longestWinStreak} / ${style.longestLoseStreak}` },
+    {
+      label: "最高の軍資金",
+      value: style.peak ? formatBalance(style.peak.balance) : "—",
+      note: style.peak ? formatDate(style.peak.at) : undefined,
+    },
+  ];
   return (
-    <ul className="flex flex-col gap-2 p-4">
-      {HAND_LABELS.map(([kind, label]) => {
-        const count = hands[kind] ?? 0;
-        return (
-          <li key={kind} className="grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-3 text-[13px]">
-            <span className="text-fg-muted">{label}</span>
-            <span className="h-3 rounded-r-[4px] bg-surface-muted">
-              <span
-                className="block h-full rounded-r-[4px] bg-series-chinchiro"
-                style={{ width: `${(count / max) * 100}%` }}
-              />
-            </span>
-            <span className="text-right tabular-nums">
-              {count} 回<span className="ml-1 text-xs text-fg-muted">{formatPercent(count / total)}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex flex-col">
+      <dl className="grid grid-cols-2 gap-px bg-border">
+        {items.map((item) => (
+          <div key={item.label} className="bg-surface px-4 py-3">
+            <dt className="text-[13px] text-fg-muted">{item.label}</dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">{item.value}</dd>
+            {item.note && <dd className="text-xs text-fg-muted tabular-nums">{item.note}</dd>}
+          </div>
+        ))}
+      </dl>
+      <HourlyBars hourly={style.hourly} />
+    </div>
+  );
+}
+
+const HOUR_TICKS = [0, 6, 12, 18];
+
+/** 遊ぶ時間帯(日本時間)。1 系列なので単色の縦棒。いちばん多い時間帯を文字でも書く */
+function HourlyBars({ hourly }: { hourly: number[] }) {
+  const max = Math.max(...hourly);
+  if (max === 0) return null;
+  const peakHour = hourly.indexOf(max);
+  return (
+    <figure className="border-t border-border px-4 py-3">
+      <figcaption className="flex items-baseline justify-between text-[13px]">
+        <span className="text-fg-muted">遊ぶ時間帯</span>
+        <span>
+          いちばん多いのは <span className="font-medium tabular-nums">{peakHour} 時台</span>
+        </span>
+      </figcaption>
+      <div
+        role="img"
+        aria-label={`時間帯別の勝負の数。いちばん多いのは ${peakHour} 時台の ${max} 回`}
+        className="mt-2 grid h-16 grid-cols-24 items-end gap-0.5"
+      >
+        {hourly.map((count, hour) => (
+          <span
+            key={hour}
+            title={`${hour} 時台 ${count} 回`}
+            className="rounded-t-[2px] bg-accent"
+            style={{ height: count === 0 ? 0 : `${Math.max(6, (count / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      <div aria-hidden className="mt-1 grid grid-cols-24 text-[11px] text-fg-muted tabular-nums">
+        {HOUR_TICKS.map((h) => (
+          <span key={h} style={{ gridColumnStart: h + 1 }}>
+            {h}
+          </span>
+        ))}
+      </div>
+    </figure>
   );
 }
 

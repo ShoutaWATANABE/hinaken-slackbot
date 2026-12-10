@@ -185,17 +185,62 @@ describe("summarizeUser", () => {
     });
     expect(s.stats.chinchiro).toMatchObject({ plays: 3, wins: 1, losses: 1, draws: 1, net: -1, grants: 0 });
     expect(s.stats.total).toMatchObject({ plays: 5, wins: 2, net: -11, grants: 1 });
-    // 親の役で決着した回(player_hand = "")は役に数えない
-    expect(s.chinchiroHands).toEqual({ shigoro: 1, me: 1 });
     expect(s.chohanPicks).toEqual({ cho: { plays: 1, wins: 1 }, han: { plays: 1, wins: 0 } });
     // 先頭は最初の勝負の直前(初期値 $10)
     expect(s.balanceHistory.map((p) => p.balance)).toEqual([10, 15, 0, 1, 3, 3, 0]);
   });
 
-  it("履歴がなければ勝率は null", () => {
+  it("賭け方・連勝・最高額・時間帯をまとめる(貸付は数えない)", () => {
+    const db = setupDb();
+    db.insert(betHistory)
+      .values([
+        // 日本時間 9 時台。$10 から 5 を賭けて勝ち → 15
+        chohan({ outcome: "win", bet: 5, balance_after: 15, created_at: "2026-12-01T00:00:00.000Z" }),
+        // 全額 15 を賭けて勝ち → 30(最高額)
+        chohan({ outcome: "win", bet: 15, balance_after: 30, created_at: "2026-12-01T00:10:00.000Z" }),
+        // 日本時間 21 時台。全額 30 を賭けて負け → 0
+        chohan({ outcome: "lose", bet: 30, balance_after: 0, created_at: "2026-12-01T12:00:00.000Z" }),
+        chohan({ outcome: "grant", bet: 0, balance_after: 1, created_at: "2026-12-01T12:01:00.000Z" }),
+      ])
+      .run();
+    db.insert(chinchiroHistory)
+      .values([
+        // 1 を賭けて負け → 0(連敗 2。間の貸付では途切れない)
+        chinchiro({ outcome: "lose", bet: 1, delta: -1, balance_after: 0, created_at: "2026-12-01T12:02:00.000Z" }),
+      ])
+      .run();
+
+    const { style } = summarizeUser(new PlayStatsRepository(db).listByUser("U1"));
+
+    expect(style.avgBet).toBe((5 + 15 + 30 + 1) / 4);
+    expect(style.avgBetRatio).toBeCloseTo((0.5 + 1 + 1 + 1) / 4);
+    expect(style.allIn).toEqual({ plays: 3, wins: 1 });
+    expect(style.longestWinStreak).toBe(2);
+    expect(style.longestLoseStreak).toBe(2);
+    expect(style.peak).toEqual({ at: "2026-12-01T00:10:00.000Z", balance: 30 });
+    expect(style.hourly[9]).toBe(2);
+    expect(style.hourly[21]).toBe(2);
+    expect(style.hourly.reduce((a, b) => a + b, 0)).toBe(4);
+  });
+
+  it("引き分けで連勝が途切れる", () => {
+    const db = setupDb();
+    db.insert(chinchiroHistory)
+      .values([
+        chinchiro({ outcome: "win", delta: 5, balance_after: 15, created_at: "2026-12-01T00:00:00.000Z" }),
+        chinchiro({ outcome: "draw", delta: 0, balance_after: 15, created_at: "2026-12-01T00:01:00.000Z" }),
+        chinchiro({ outcome: "win", delta: 5, balance_after: 20, created_at: "2026-12-01T00:02:00.000Z" }),
+      ])
+      .run();
+    const { style } = summarizeUser(new PlayStatsRepository(db).listByUser("U1"));
+    expect(style.longestWinStreak).toBe(1);
+  });
+
+  it("履歴がなければ勝率や平均は null", () => {
     const s = summarizeUser([]);
     expect(s.stats.total.winRate).toBeNull();
     expect(s.balanceHistory).toEqual([]);
+    expect(s.style).toMatchObject({ avgBet: null, avgBetRatio: null, peak: null, longestWinStreak: 0 });
   });
 });
 
