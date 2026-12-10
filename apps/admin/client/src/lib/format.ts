@@ -5,20 +5,18 @@ export const GAME_LABELS: Record<GameId, string> = {
   chinchiro: "チンチロ",
 };
 
-/** チンチロの役の表示名(強い順) */
-export const HAND_LABELS: [kind: string, label: string][] = [
-  ["pinzoro", "ピンゾロ"],
-  ["zorome", "ゾロ目"],
-  ["shigoro", "シゴロ"],
-  ["me", "目"],
-  ["menashi", "目なし"],
-  ["hifumi", "ヒフミ"],
-];
+/** チンチロの役の表示名 */
+const HAND_LABELS: Record<string, string> = {
+  pinzoro: "ピンゾロ",
+  zorome: "ゾロ目",
+  shigoro: "シゴロ",
+  me: "目",
+  menashi: "目なし",
+  hifumi: "ヒフミ",
+};
 
-const HAND_LABEL_MAP = new Map(HAND_LABELS);
-
-export function handLabel(kind: string | null): string {
-  return (kind && HAND_LABEL_MAP.get(kind)) || "—";
+function handLabel(kind: string | null): string {
+  return (kind && HAND_LABELS[kind]) || "—";
 }
 
 export function formatBalance(n: number): string {
@@ -61,13 +59,6 @@ export function formatDay(ymd: string): string {
   const [, m, d] = ymd.split("-");
   return `${Number(m)}/${Number(d)}`;
 }
-
-export const OUTCOME_LABELS: Record<Play["outcome"], string> = {
-  win: "勝ち",
-  lose: "負け",
-  draw: "引き分け",
-  grant: "貸付",
-};
 
 /** 勝負の中身を一言で(丁半: 「丁 → 4・6 (10)」、チンチロ: 「シゴロ vs 親 目」) */
 export function describePlay(p: Play): string {

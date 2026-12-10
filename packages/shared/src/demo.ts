@@ -33,7 +33,3 @@ export const DEMO_USERS: readonly DemoUser[] = [
   { id: "UDEMO007", name: "デモ 目無六子", playsPerDay: 1.2, chinchiroRate: 0.8, betRatio: 0.5 },
   { id: "UDEMO008", name: "デモ たまに七海", playsPerDay: 0.5, chinchiroRate: 0.5, betRatio: 0.25 },
 ];
-
-export function isDemoUserId(userId: string): boolean {
-  return userId.startsWith(DEMO_USER_PREFIX);
-}

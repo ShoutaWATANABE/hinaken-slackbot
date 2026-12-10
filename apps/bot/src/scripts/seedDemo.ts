@@ -12,7 +12,15 @@
  * - `--reset` を付けたときだけ、デモの行を消してから入れ直す
  */
 import type { WebClient } from "@slack/web-api";
-import { DEFAULT_BALANCE, closeDb, getDb, type DrizzleDB } from "@slackbot/db";
+import {
+  DAY_MS,
+  UserBalanceRepository,
+  closeDb,
+  getDb,
+  jstDate,
+  jstStartOfDay,
+  type DrizzleDB,
+} from "@slackbot/db";
 import { DEMO_CHANNEL_PREFIX, DEMO_USERS, DEMO_USER_PREFIX, type DemoUser } from "@slackbot/shared";
 import { sql } from "drizzle-orm";
 import { config } from "../config.js";
@@ -21,8 +29,6 @@ import { chinchiroMethod } from "../methods/chinchiro.js";
 import { chohanMethod } from "../methods/chohan.js";
 
 const DAYS = 60;
-const DAY_MS = 24 * 60 * 60 * 1000;
-const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const DEMO_CHANNEL_ID = `${DEMO_CHANNEL_PREFIX}001`;
 const DEMO_LIKE = `${DEMO_USER_PREFIX}%`;
 /** デモの行を読み書きするテーブル(すべて user_id 列を持つ) */
@@ -59,7 +65,7 @@ function playsToday(mean: number): number {
 
 /** 日本時間で days 日前の、10 時〜翌 1 時のどこかの時刻 */
 function randomTimeOn(daysAgo: number, now: Date): Date {
-  const jstMidnight = Math.floor((now.getTime() + JST_OFFSET_MS) / DAY_MS) * DAY_MS - JST_OFFSET_MS;
+  const jstMidnight = jstStartOfDay(jstDate(now)).getTime();
   const start = jstMidnight - daysAgo * DAY_MS + 10 * 60 * 60 * 1000;
   return new Date(start + Math.random() * 15 * 60 * 60 * 1000);
 }
@@ -97,10 +103,9 @@ async function seed(db: DrizzleDB): Promise<number> {
   });
 
   const plays = schedule(startedAt);
-  const balances = new Map<string, number>();
+  const balanceRepo = new UserBalanceRepository(db);
   for (const { user, at } of plays) {
-    const balance = balances.get(user.id) ?? DEFAULT_BALANCE;
-    const bet = betFor(user, balance);
+    const bet = betFor(user, balanceRepo.get(user.id));
     const text =
       Math.random() < user.chinchiroRate
         ? `チンチロ: $${bet}`
@@ -118,9 +123,6 @@ async function seed(db: DrizzleDB): Promise<number> {
         );
       }
     });
-
-    const row = db.get<{ balance: number }>(sql`SELECT balance FROM user_balances WHERE user_id = ${user.id}`);
-    balances.set(user.id, row?.balance ?? balance);
   }
   return plays.length;
 }

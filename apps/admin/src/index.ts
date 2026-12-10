@@ -10,6 +10,7 @@ import {
   PlayStatsRepository,
   SettingsRepository,
   UserBalanceRepository,
+  DAY_MS,
   fillDaily,
   jstDate,
   jstStartOfDay,
@@ -20,7 +21,7 @@ import { METHOD_IDS, METHOD_LABELS } from "@slackbot/shared";
 import * as v from "valibot";
 import { config, validateConfig } from "./config.js";
 import { registerAuthRoutes, sessionAuth } from "./auth.js";
-import { resolveProfiles } from "./slackProfiles.js";
+import { resolveProfiles, type UserProfile } from "./slackProfiles.js";
 
 validateConfig(config);
 
@@ -108,14 +109,11 @@ app.put("/api/methods/:method_id/enabled", async (c) => {
 // Ranking (長者番付): users with a balance row, richest first.
 // Profiles come from users.list (requires users:read scope); on failure or
 // when SLACK_BOT_TOKEN is unset, entries degrade to ID-only display.
-type Profiles = Awaited<ReturnType<typeof resolveProfiles>>;
+type Profiles = Map<string, UserProfile>;
 
 function userRef(profiles: Profiles, userId: string) {
-  return {
-    user_id: userId,
-    name: profiles.get(userId)?.name ?? null,
-    avatar_url: profiles.get(userId)?.avatarUrl ?? null,
-  };
+  const profile = profiles.get(userId);
+  return { user_id: userId, name: profile?.name ?? null, avatar_url: profile?.avatarUrl ?? null };
 }
 
 function rankingEntries(profiles: Profiles) {
@@ -132,7 +130,6 @@ app.get("/api/ranking", async (c) => {
   return c.json(rankingEntries(profiles));
 });
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** ダッシュボードの推移グラフと大勝負の期間(日)。 */
 const DASHBOARD_DAYS = 30;
 
@@ -171,7 +168,7 @@ app.get("/api/users/:user_id", async (c) => {
       // 軍資金の行がなければ、まだ遊んでいないので順位はなく、軍資金は初期値
       rank: rankIndex >= 0 ? rankIndex + 1 : null,
       totalUsers: ranking.length,
-      balance: userBalanceRepo.get(userId),
+      balance: ranking[rankIndex]?.balance ?? DEFAULT_BALANCE,
       initialBalance: DEFAULT_BALANCE,
     },
     summary: summarizeUser(plays),

@@ -102,14 +102,13 @@ export function summarizeUser(plays: readonly Play[]): UserSummary {
     add(stats[p.game], p);
     add(stats.total, p);
 
-    if (balanceHistory.length === 0) {
-      balanceHistory.push({ at: p.created_at, balance: p.balance_after - p.delta });
-    }
+    /** この勝負の直前の軍資金 */
+    const before = p.balance_after - p.delta;
+    if (balanceHistory.length === 0) balanceHistory.push({ at: p.created_at, balance: before });
     balanceHistory.push({ at: p.created_at, balance: p.balance_after });
 
     if (p.outcome === "grant") continue;
 
-    const before = p.balance_after - p.delta;
     betSum += p.bet;
     if (before > 0) {
       ratioSum += Math.min(1, p.bet / before);
@@ -143,14 +142,17 @@ export function summarizeUser(plays: readonly Play[]): UserSummary {
   return { stats, balanceHistory, style, chohanPicks };
 }
 
+export const DAY_MS = 24 * 60 * 60 * 1000;
+const JST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
 /** ISO 時刻の、日本時間での時(0〜23)。 */
 function jstHour(iso: string): number {
-  return (new Date(iso).getUTCHours() + 9) % 24;
+  return new Date(new Date(iso).getTime() + JST_OFFSET_MS).getUTCHours();
 }
 
 /** 日本時間の日付 YYYY-MM-DD。 */
 export function jstDate(d: Date): string {
-  return new Date(d.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return new Date(d.getTime() + JST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
 export interface DailySeries {
@@ -164,7 +166,7 @@ export function fillDaily(rows: readonly DailyPlayCount[], days: number, today: 
   const byDate = new Map<string, DailySeries>();
   const series: DailySeries[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    const date = jstDate(new Date(today.getTime() - i * 24 * 60 * 60 * 1000));
+    const date = jstDate(new Date(today.getTime() - i * DAY_MS));
     const entry = { date, chohan: 0, chinchiro: 0 };
     byDate.set(date, entry);
     series.push(entry);

@@ -23,16 +23,32 @@ import { Button, buttonStyles } from "./ui/Button.js";
 import { Avatar } from "./ui/Display.js";
 import { focusRing } from "./ui/styles.js";
 
-const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: "/dashboard", label: "ダッシュボード", icon: LayoutDashboard },
-  { to: "/channels", label: "チャンネル", icon: Hash },
-  { to: "/methods", label: "メソッド", icon: Sparkles },
-  { to: "/ranking", label: "長者番付", icon: Trophy },
-  { to: "/settings", label: "設定", icon: Settings },
-];
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+}
 
-/** スマホのフローティングフッターに並べる画面。残りは自分のアイコンのメニューにまとめる */
-const MOBILE_NAV_ITEMS = NAV_ITEMS.filter((item) => ["/channels", "/methods", "/ranking"].includes(item.to));
+/** mobile: スマホでフッターに並べるか、自分のアイコンのメニューにまとめるか */
+const NAV_ITEMS: (NavItem & { mobile: "footer" | "menu" })[] = [
+  { to: "/dashboard", label: "ダッシュボード", icon: LayoutDashboard, mobile: "menu" },
+  { to: "/channels", label: "チャンネル", icon: Hash, mobile: "footer" },
+  { to: "/methods", label: "メソッド", icon: Sparkles, mobile: "footer" },
+  { to: "/ranking", label: "長者番付", icon: Trophy, mobile: "footer" },
+  { to: "/settings", label: "設定", icon: Settings, mobile: "menu" },
+];
+const FOOTER_NAV_ITEMS = NAV_ITEMS.filter((item) => item.mobile === "footer");
+const MENU_NAV_ITEMS = NAV_ITEMS.filter((item) => item.mobile === "menu");
+
+/** サイドバーとメニューの行の見た目(高さは呼び出し側で足す) */
+const navRowClass =
+  "flex items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none";
+const activeClass = "bg-accent-soft font-medium text-accent";
+const activeRowClass = `${activeClass} hover:bg-accent-soft hover:text-accent`;
+
+function displayNameOf(me: Me): string {
+  return me.name ?? me.email ?? me.sub;
+}
 
 const COLLAPSED_KEY = "sidebar-collapsed";
 
@@ -91,9 +107,9 @@ function SidebarContent({
 }: {
   me: Me | null;
   collapsed: boolean;
-  onToggleCollapsed?: () => void;
+  onToggleCollapsed: () => void;
 }) {
-  const displayName = me ? (me.name ?? me.email ?? me.sub) : null;
+  const displayName = me ? displayNameOf(me) : null;
 
   return (
     <div className="flex h-full flex-col">
@@ -116,8 +132,9 @@ function SidebarContent({
                 title={collapsed ? label : undefined}
                 className={({ isActive }) =>
                   twMerge(
-                    "flex h-9 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-md:h-11",
-                    isActive && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
+                    navRowClass,
+                    "h-9",
+                    isActive && activeRowClass,
                     collapsed && "justify-center px-0",
                   )
                 }
@@ -160,24 +177,22 @@ function SidebarContent({
             </Link>
           </div>
         )}
-        {onToggleCollapsed && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onPress={onToggleCollapsed}
-            aria-label={collapsed ? "サイドバーを広げる" : "サイドバーを折りたたむ"}
-            className={twMerge("justify-start", collapsed && "justify-center px-0")}
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden className="size-4" />
-            ) : (
-              <>
-                <PanelLeftClose aria-hidden className="size-4" />
-                折りたたむ
-              </>
-            )}
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onPress={onToggleCollapsed}
+          aria-label={collapsed ? "サイドバーを広げる" : "サイドバーを折りたたむ"}
+          className={twMerge("justify-start", collapsed && "justify-center px-0")}
+        >
+          {collapsed ? (
+            <PanelLeftOpen aria-hidden className="size-4" />
+          ) : (
+            <>
+              <PanelLeftClose aria-hidden className="size-4" />
+              折りたたむ
+            </>
+          )}
+        </Button>
       </div>
     </div>
   );
@@ -186,13 +201,15 @@ function SidebarContent({
 const footerItemClass =
   "flex h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] text-fg-muted transition-colors focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none";
 
-
 function MobileFooter({ me }: { me: Me | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const { pathname } = useLocation();
-  const displayName = me ? (me.name ?? me.email ?? me.sub) : null;
+  const displayName = me ? displayNameOf(me) : null;
+  // ダッシュボード・マイページ・設定の順に並べる
+  const menuItems: NavItem[] = [...MENU_NAV_ITEMS];
+  if (me) menuItems.splice(1, 0, { to: `/users/${me.sub}`, label: "マイページ", icon: UserRound });
   // メニューにまとめた画面にいる間は、アイコンを選択中の色にする
-  const menuActive = ["/dashboard", "/settings", me ? `/users/${me.sub}` : null].includes(pathname);
+  const menuActive = menuItems.some((item) => item.to === pathname);
 
   // ページを移ったらメニューを閉じる
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -202,11 +219,11 @@ function MobileFooter({ me }: { me: Me | null }) {
       aria-label="メイン"
       className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 flex gap-1 rounded-2xl border border-border bg-surface/90 p-1 shadow-lg backdrop-blur md:hidden"
     >
-      {MOBILE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {FOOTER_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
-          className={({ isActive }) => twMerge(footerItemClass, isActive && "bg-accent-soft font-medium text-accent")}
+          className={({ isActive }) => twMerge(footerItemClass, isActive && activeClass)}
         >
           <Icon aria-hidden className="size-5" />
           <span className="truncate">{label}</span>
@@ -217,7 +234,7 @@ function MobileFooter({ me }: { me: Me | null }) {
         <Button
           variant="ghost"
           aria-label="メニュー(テーマ・ダッシュボード・マイページ・設定・ログアウト)"
-          className={twMerge(footerItemClass, "h-14 px-0", menuActive && "bg-accent-soft font-medium text-accent")}
+          className={twMerge(footerItemClass, "px-0", menuActive && activeClass)}
         >
           {me ? <Avatar src={me.picture} name={displayName} size="sm" /> : <UserRound aria-hidden className="size-5" />}
           <span className="truncate">メニュー</span>
@@ -236,15 +253,15 @@ function MobileFooter({ me }: { me: Me | null }) {
             )}
             <ThemeSwitcher collapsed={false} />
             <ul className="mt-1 flex flex-col gap-0.5">
-              <MenuLink to="/dashboard" label="ダッシュボード" icon={LayoutDashboard} />
-              {me && <MenuLink to={`/users/${me.sub}`} label="マイページ" icon={UserRound} />}
-              <MenuLink to="/settings" label="設定" icon={Settings} />
+              {menuItems.map((item) => (
+                <MenuLink key={item.to} {...item} />
+              ))}
             </ul>
             <div className="mt-1 border-t border-border pt-1">
               {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
               <Link
                 href="/auth/logout"
-                className="flex h-11 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+                className={twMerge(navRowClass, "h-11")}
               >
                 <LogOut aria-hidden className="size-4" />
                 ログアウト
@@ -257,17 +274,14 @@ function MobileFooter({ me }: { me: Me | null }) {
   );
 }
 
-function MenuLink({ to, label, icon: Icon }: { to: string; label: string; icon: LucideIcon }) {
+function MenuLink({ to, label, icon: Icon }: NavItem) {
   return (
     <li>
       <NavLink
         to={to}
         end
         className={({ isActive }) =>
-          twMerge(
-            "flex h-11 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
-            isActive && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
-          )
+          twMerge(navRowClass, "h-11", isActive && activeRowClass)
         }
       >
         <Icon aria-hidden className="size-4 shrink-0" />
