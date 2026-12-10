@@ -6,7 +6,7 @@ export type ThemePreference = "light" | "dark" | "system";
 const STORAGE_KEY = "theme";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-function readPreference(): ThemePreference {
+function loadPreference(): ThemePreference {
   try {
     const value = localStorage.getItem(STORAGE_KEY);
     if (value === "light" || value === "dark" || value === "system") return value;
@@ -14,6 +14,13 @@ function readPreference(): ThemePreference {
     // localStorage が使えない環境では OS の設定に従う
   }
   return "system";
+}
+
+// getSnapshot は描画のたびに呼ばれるので、localStorage は最初の 1 回だけ読む
+let current: ThemePreference | null = null;
+function readPreference(): ThemePreference {
+  current ??= loadPreference();
+  return current;
 }
 
 function applyTheme(pref: ThemePreference): void {
@@ -49,6 +56,7 @@ export function useTheme() {
     } catch {
       // 保存できなくても、この画面の間は反映する
     }
+    current = next;
     applyTheme(next);
     listeners.forEach((l) => l());
   }, []);
