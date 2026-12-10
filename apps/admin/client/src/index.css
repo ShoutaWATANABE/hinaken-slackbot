@@ -1,1 +1,119 @@
 @import "tailwindcss";
+
+/* ダークモードは <html class="dark"> で切り替える(index.html と lib/theme.ts が付け外しする) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * 意味ベースのデザイントークン。
+ * 色は CSS 変数で持ち、.dark で値だけを差し替える。
+ * コンポーネントは bg-surface / text-fg-muted のようにトークン名で書く。
+ */
+@theme {
+  /* 和文は OS のフォントを使う(Web フォントで数 MB を配らない) */
+  --font-sans: "Inter Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-border: var(--app-border);
+  --color-fg: var(--app-fg);
+  --color-fg-muted: var(--app-fg-muted);
+  --color-accent: var(--app-accent);
+  --color-accent-fg: var(--app-accent-fg);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-success: var(--app-success);
+  --color-success-soft: var(--app-success-soft);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+
+  /* ダイアログ・ドロワー・トーストの出入り(React Aria の data-entering / data-exiting で使う) */
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 120ms ease-in;
+  --animate-pop-in: pop-in 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-pop-out: pop-out 120ms ease-in;
+  --animate-slide-in-left: slide-in-left 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  --animate-slide-out-left: slide-out-left 150ms ease-in;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes fade-out {
+    to { opacity: 0; }
+  }
+  @keyframes pop-in {
+    from { opacity: 0; transform: translateY(4px) scale(0.98); }
+  }
+  @keyframes pop-out {
+    to { opacity: 0; transform: scale(0.98); }
+  }
+  @keyframes slide-in-left {
+    from { transform: translateX(-100%); }
+  }
+  @keyframes slide-out-left {
+    to { transform: translateX(-100%); }
+  }
+}
+
+:root {
+  --app-bg: var(--color-zinc-50);
+  --app-surface: var(--color-white);
+  --app-surface-muted: var(--color-zinc-100);
+  --app-border: var(--color-zinc-200);
+  --app-fg: var(--color-zinc-900);
+  --app-fg-muted: var(--color-zinc-600);
+  --app-accent: var(--color-indigo-600);
+  --app-accent-fg: var(--color-white);
+  --app-accent-soft: var(--color-indigo-50);
+  --app-success: var(--color-emerald-600);
+  --app-success-soft: var(--color-emerald-50);
+  --app-danger: var(--color-red-600);
+  --app-danger-soft: var(--color-red-50);
+  color-scheme: light;
+}
+
+.dark {
+  --app-bg: var(--color-zinc-950);
+  --app-surface: var(--color-zinc-900);
+  --app-surface-muted: var(--color-zinc-800);
+  --app-border: var(--color-zinc-800);
+  --app-fg: var(--color-zinc-100);
+  --app-fg-muted: var(--color-zinc-400);
+  --app-accent: var(--color-indigo-400);
+  --app-accent-fg: var(--color-zinc-950);
+  --app-accent-soft: color-mix(in oklab, var(--color-indigo-400) 15%, transparent);
+  --app-success: var(--color-emerald-400);
+  --app-success-soft: color-mix(in oklab, var(--color-emerald-400) 15%, transparent);
+  --app-danger: var(--color-red-400);
+  --app-danger-soft: color-mix(in oklab, var(--color-red-400) 15%, transparent);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    @apply bg-bg text-fg font-sans antialiased;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* iOS は 16px 未満の入力欄にフォーカスすると拡大するため、モバイルだけ 16px にする */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

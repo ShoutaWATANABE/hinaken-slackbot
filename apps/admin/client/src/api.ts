@@ -44,6 +44,7 @@ export interface Me {
   sub: string;
   email?: string;
   name?: string;
+  picture?: string;
 }
 
 export const api = {

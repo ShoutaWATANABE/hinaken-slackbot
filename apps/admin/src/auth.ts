@@ -20,6 +20,7 @@ export interface SessionUser {
   sub: string; // Slack user ID (U...)
   email?: string;
   name?: string;
+  picture?: string; // Slack のプロフィール画像 URL(この項目追加前に発行されたセッションには無い)
   exp: number;
 }
 
@@ -151,6 +152,11 @@ export function registerAuthRoutes(app: Hono, config: Config): void {
         sub: payload.sub,
         email: payload.email,
         name: payload.name,
+        // img の src に入れるので https の URL だけを受け付ける
+        picture:
+          typeof payload.picture === "string" && payload.picture.startsWith("https://")
+            ? payload.picture
+            : undefined,
         exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE,
       },
       config.sessionSecret

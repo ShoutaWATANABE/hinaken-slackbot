@@ -1,132 +1,189 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { DialogTrigger, Form } from "react-aria-components";
+import { Hash, Plus, Trash2 } from "lucide-react";
 import { api, type Channel } from "../api.js";
+import { useAsync } from "../lib/useAsync.js";
+import { Button } from "../components/ui/Button.js";
+import { ConfirmDialog, Dialog } from "../components/ui/Dialog.js";
+import { EmptyState, ErrorState, PageHeader, TableSkeleton } from "../components/ui/Display.js";
+import { Switch } from "../components/ui/Switch.js";
+import { Cell, Column, Row, Table, TableBody, TableHeader } from "../components/ui/Table.js";
+import { TextField } from "../components/ui/TextField.js";
+import { toast } from "../components/ui/Toast.js";
+import { errorMessage } from "../lib/errors.js";
 
 export default function ChannelsPage() {
-  const [channels, setChannels] = useState<Channel[]>([]);
-  const [newChannel, setNewChannel] = useState({ channel_id: "", channel_name: "" });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: channels, setData, error, loading, reload } = useAsync(api.getChannels);
+  // 対象は閉じた後も残し、閉じるアニメーションの間も説明文を表示し続ける
+  const [deleting, setDeleting] = useState<Channel | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
-  const load = async () => {
+  // 先に見た目を切り替え、失敗したら元に戻す
+  const toggle = async (channel: Channel, enabled: boolean) => {
+    const apply = (value: boolean) =>
+      setData((prev) => prev?.map((c) => (c.channel_id === channel.channel_id ? { ...c, enabled: value } : c)));
+    apply(enabled);
     try {
-      const data = await api.getChannels();
-      setChannels(data);
+      await api.setChannelEnabled(channel.channel_id, enabled);
     } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  const addChannel = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newChannel.channel_id || !newChannel.channel_name) return;
-    try {
-      await api.upsertChannel({ ...newChannel, enabled: true });
-      setNewChannel({ channel_id: "", channel_name: "" });
-      await load();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
-  const toggle = async (channel: Channel) => {
-    try {
-      await api.setChannelEnabled(channel.channel_id, !channel.enabled);
-      await load();
-    } catch (err) {
-      setError((err as Error).message);
+      apply(!enabled);
+      toast.error("監視状態を変更できませんでした", errorMessage(e));
     }
   };
 
   const remove = async (channel: Channel) => {
-    if (!confirm(`${channel.channel_name} を削除しますか？`)) return;
     try {
       await api.deleteChannel(channel.channel_id);
-      await load();
-    } catch (err) {
-      setError((err as Error).message);
+      toast.success(`#${channel.channel_name} を削除しました`);
+      await reload();
+    } catch (e) {
+      toast.error("削除できませんでした", errorMessage(e));
+      throw e;
     }
   };
 
-  return (
-    <div>
-      <h2 className="text-xl font-semibold mb-4">チャンネル管理</h2>
-      {error && <p className="text-red-600 mb-4">{error}</p>}
-      {loading ? (
-        <p>読み込み中...</p>
-      ) : (
-        <>
-          <table className="w-full bg-white shadow rounded">
-            <thead>
-              <tr className="border-b">
-                <th className="text-left p-2">チャンネル</th>
-                <th className="text-left p-2">ID</th>
-                <th className="text-left p-2">監視状態</th>
-                <th className="text-left p-2">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {channels.map((ch) => (
-                <tr key={ch.channel_id} className="border-b">
-                  <td className="p-2">#{ch.channel_name}</td>
-                  <td className="p-2 text-sm text-gray-500">{ch.channel_id}</td>
-                  <td className="p-2">
-                    <button
-                      onClick={() => toggle(ch)}
-                      className={`px-2 py-1 rounded text-sm ${
-                        ch.enabled ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-600"
-                      }`}
-                    >
-                      {ch.enabled ? "ON" : "OFF"}
-                    </button>
-                  </td>
-                  <td className="p-2">
-                    <button onClick={() => remove(ch)} className="text-red-600 text-sm">
-                      削除
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {channels.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="p-4 text-center text-gray-500">
-                    登録されたチャンネルはありません
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+  const addButton = (
+    <DialogTrigger>
+      <Button variant="primary">
+        <Plus aria-hidden className="size-4" />
+        チャンネルを追加
+      </Button>
+      <AddChannelDialog onAdded={reload} />
+    </DialogTrigger>
+  );
 
-          <form onSubmit={addChannel} className="mt-6 flex gap-2 items-end">
-            <div>
-              <label className="block text-sm mb-1">チャンネルID</label>
-              <input
-                value={newChannel.channel_id}
-                onChange={(e) => setNewChannel({ ...newChannel, channel_id: e.target.value })}
-                className="border rounded px-2 py-1 w-48"
-                placeholder="C123456789"
-              />
-            </div>
-            <div>
-              <label className="block text-sm mb-1">チャンネル名</label>
-              <input
-                value={newChannel.channel_name}
-                onChange={(e) => setNewChannel({ ...newChannel, channel_name: e.target.value })}
-                className="border rounded px-2 py-1 w-48"
-                placeholder="general"
-              />
-            </div>
-            <button type="submit" className="bg-blue-600 text-white px-4 py-1 rounded">
-              追加
-            </button>
-          </form>
-        </>
+  return (
+    <>
+      <PageHeader
+        title="チャンネル"
+        description="ボットが監視するチャンネルを管理します"
+        actions={channels && channels.length > 0 ? addButton : undefined}
+      />
+
+      {loading ? (
+        <TableSkeleton />
+      ) : error ? (
+        <ErrorState message={error.message} onRetry={reload} />
+      ) : !channels || channels.length === 0 ? (
+        <EmptyState
+          icon={Hash}
+          title="登録されたチャンネルはありません"
+          description="チャンネルを追加すると、ボットがそのチャンネルを監視します"
+          action={addButton}
+        />
+      ) : (
+        <Table aria-label="チャンネル一覧">
+          <TableHeader>
+            <Column isRowHeader>チャンネル</Column>
+            <Column className="max-sm:hidden">ID</Column>
+            <Column>監視</Column>
+            <Column className="w-px">
+              <span className="sr-only">操作</span>
+            </Column>
+          </TableHeader>
+          <TableBody items={channels}>
+            {(ch) => (
+              <Row id={ch.channel_id}>
+                <Cell>
+                  <div className="font-medium">#{ch.channel_name}</div>
+                  <div className="font-mono text-xs text-fg-muted sm:hidden">{ch.channel_id}</div>
+                </Cell>
+                <Cell className="font-mono text-[13px] text-fg-muted max-sm:hidden">{ch.channel_id}</Cell>
+                <Cell>
+                  <Switch
+                    isSelected={ch.enabled}
+                    onChange={(enabled) => void toggle(ch, enabled)}
+                    aria-label={`#${ch.channel_name} を監視する`}
+                  >
+                    <span className="text-[13px] text-fg-muted">{ch.enabled ? "ON" : "OFF"}</span>
+                  </Switch>
+                </Cell>
+                <Cell>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`#${ch.channel_name} を削除`}
+                    onPress={() => {
+                      setDeleting(ch);
+                      setDeleteOpen(true);
+                    }}
+                    className="data-[hovered]:bg-danger-soft data-[hovered]:text-danger"
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </Button>
+                </Cell>
+              </Row>
+            )}
+          </TableBody>
+        </Table>
       )}
-    </div>
+
+      <ConfirmDialog
+        isOpen={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="チャンネルを削除しますか？"
+        description={
+          deleting && (
+            <>
+              <span className="font-medium text-fg">#{deleting.channel_name}</span>{" "}
+              の登録を削除します。この操作は取り消せません。
+            </>
+          )
+        }
+        confirmLabel="削除する"
+        onConfirm={() => (deleting ? remove(deleting) : Promise.resolve())}
+      />
+    </>
+  );
+}
+
+function AddChannelDialog({ onAdded }: { onAdded: () => Promise<void> }) {
+  const [pending, setPending] = useState(false);
+
+  return (
+    <Dialog title="チャンネルを追加" description="追加したチャンネルは監視 ON の状態で登録されます">
+      {(close) => (
+        <Form
+          className="flex flex-col gap-4"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            const channel_id = String(form.get("channel_id") ?? "").trim();
+            const channel_name = String(form.get("channel_name") ?? "").trim();
+            if (!channel_id || !channel_name) return;
+            setPending(true);
+            try {
+              await api.upsertChannel({ channel_id, channel_name, enabled: true });
+              toast.success(`#${channel_name} を追加しました`);
+              close();
+              await onAdded();
+            } catch (err) {
+              toast.error("追加できませんでした", errorMessage(err));
+            } finally {
+              setPending(false);
+            }
+          }}
+        >
+          <TextField
+            name="channel_id"
+            label="チャンネル ID"
+            placeholder="C123456789"
+            description="Slack のチャンネル詳細の一番下に表示される ID"
+            mono
+            isRequired
+            autoFocus
+          />
+          <TextField name="channel_name" label="チャンネル名" placeholder="general" isRequired />
+          <div className="mt-2 flex justify-end gap-2">
+            <Button onPress={close} isDisabled={pending}>
+              キャンセル
+            </Button>
+            <Button type="submit" variant="primary" isPending={pending}>
+              追加
+            </Button>
+          </div>
+        </Form>
+      )}
+    </Dialog>
   );
 }

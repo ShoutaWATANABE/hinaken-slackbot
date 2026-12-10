@@ -1,0 +1,220 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import { Dialog, Link, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from "react-aria-components";
+import {
+  Hash,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Settings,
+  Sparkles,
+  Sun,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
+import { twMerge } from "tailwind-merge";
+import type { Me } from "../api.js";
+import { useTheme, type ThemePreference } from "../lib/theme.js";
+import { Button, buttonStyles } from "./ui/Button.js";
+import { Avatar } from "./ui/Display.js";
+import { focusRing } from "./ui/styles.js";
+
+const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: "/channels", label: "チャンネル", icon: Hash },
+  { to: "/methods", label: "メソッド", icon: Sparkles },
+  { to: "/ranking", label: "長者番付", icon: Trophy },
+  { to: "/settings", label: "設定", icon: Settings },
+];
+
+const COLLAPSED_KEY = "sidebar-collapsed";
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/** 左サイドバー + 本文の枠。768px 未満ではサイドバーをドロワーにする */
+export function AppShell({ me, children }: { me: Me | null; children: ReactNode }) {
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  // ページを移ったらドロワーを閉じる
+  useEffect(() => setDrawerOpen(false), [pathname]);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        // 保存できなくても、この画面の間は反映する
+      }
+      return next;
+    });
+  };
+
+  return (
+    <div className="min-h-dvh md:flex">
+      {/* デスクトップ: 固定サイドバー */}
+      <aside
+        className={twMerge(
+          "sticky top-0 hidden h-dvh shrink-0 border-r border-border bg-surface transition-[width] duration-200 md:block",
+          collapsed ? "w-16" : "w-60",
+        )}
+      >
+        <SidebarContent me={me} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+      </aside>
+
+      {/* モバイル: 上部バー + ドロワー */}
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-surface/90 px-2 backdrop-blur md:hidden">
+        <Button variant="ghost" size="icon" aria-label="メニューを開く" onPress={() => setDrawerOpen(true)}>
+          <Menu aria-hidden className="size-5" />
+        </Button>
+        <span className="font-semibold">Slackbot Admin</span>
+      </header>
+      <ModalOverlay
+        isOpen={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        isDismissable
+        className="fixed inset-0 z-40 bg-black/40 data-[entering]:animate-fade-in data-[exiting]:animate-fade-out md:hidden"
+      >
+        <Modal className="h-full w-72 max-w-[85vw] border-r border-border bg-surface shadow-xl data-[entering]:animate-slide-in-left data-[exiting]:animate-slide-out-left">
+          <Dialog aria-label="メニュー" className="h-full outline-none">
+            <SidebarContent me={me} collapsed={false} />
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+
+      <main className="min-w-0 flex-1">
+        <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">{children}</div>
+      </main>
+    </div>
+  );
+}
+
+function SidebarContent({
+  me,
+  collapsed,
+  onToggleCollapsed,
+}: {
+  me: Me | null;
+  collapsed: boolean;
+  onToggleCollapsed?: () => void;
+}) {
+  const displayName = me ? (me.name ?? me.email ?? me.sub) : null;
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className={twMerge("flex h-14 items-center gap-2 px-4", collapsed && "justify-center px-0")}>
+        <span
+          aria-hidden
+          className="flex size-7 shrink-0 items-center justify-center rounded-control bg-accent text-sm font-bold text-accent-fg"
+        >
+          S
+        </span>
+        {!collapsed && <span className="truncate font-semibold">Slackbot Admin</span>}
+      </div>
+
+      <nav aria-label="メイン" className="flex-1 px-2 py-2">
+        <ul className="flex flex-col gap-0.5">
+          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+            <li key={to}>
+              <NavLink
+                to={to}
+                title={collapsed ? label : undefined}
+                className={({ isActive }) =>
+                  twMerge(
+                    "flex h-9 items-center gap-3 rounded-control px-3 text-fg-muted transition-colors hover:bg-surface-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none max-md:h-11",
+                    isActive && "bg-accent-soft font-medium text-accent hover:bg-accent-soft hover:text-accent",
+                    collapsed && "justify-center px-0",
+                  )
+                }
+              >
+                <Icon aria-hidden className="size-4 shrink-0" />
+                <span className={collapsed ? "sr-only" : "truncate"}>{label}</span>
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="flex flex-col gap-2 border-t border-border p-2">
+        <ThemeSwitcher collapsed={collapsed} />
+        {me && (
+          <div className={twMerge("flex items-center gap-2 px-1 py-1", collapsed && "flex-col")}>
+            <Avatar src={me.picture} name={displayName} size="sm" />
+            {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px]">{displayName}</span>}
+            {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
+            <Link
+              href="/auth/logout"
+              aria-label="ログアウト"
+              className={buttonStyles({ variant: "ghost", size: "icon" })}
+            >
+              <LogOut aria-hidden className="size-4" />
+            </Link>
+          </div>
+        )}
+        {onToggleCollapsed && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={onToggleCollapsed}
+            aria-label={collapsed ? "サイドバーを広げる" : "サイドバーを折りたたむ"}
+            className={twMerge("justify-start", collapsed && "justify-center px-0")}
+          >
+            {collapsed ? (
+              <PanelLeftOpen aria-hidden className="size-4" />
+            ) : (
+              <>
+                <PanelLeftClose aria-hidden className="size-4" />
+                折りたたむ
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const THEME_OPTIONS: { id: ThemePreference; label: string; icon: LucideIcon }[] = [
+  { id: "light", label: "ライト", icon: Sun },
+  { id: "dark", label: "ダーク", icon: Moon },
+  { id: "system", label: "OS に合わせる", icon: Monitor },
+];
+
+function ThemeSwitcher({ collapsed }: { collapsed: boolean }) {
+  const { preference, setPreference } = useTheme();
+  return (
+    <ToggleButtonGroup
+      aria-label="テーマ"
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[preference]}
+      onSelectionChange={(keys) => {
+        const [next] = keys;
+        if (next === "light" || next === "dark" || next === "system") setPreference(next);
+      }}
+      orientation={collapsed ? "vertical" : "horizontal"}
+      className="flex gap-0.5 rounded-control bg-surface-muted p-0.5 data-[orientation=vertical]:flex-col"
+    >
+      {THEME_OPTIONS.map(({ id, label, icon: Icon }) => (
+        <ToggleButton
+          key={id}
+          id={id}
+          aria-label={label}
+          className={`${focusRing} flex h-7 ${collapsed ? "w-full" : "flex-1"} cursor-pointer items-center justify-center rounded-[4px] text-fg-muted transition-colors data-[hovered]:text-fg data-[selected]:bg-surface data-[selected]:text-fg data-[selected]:shadow-sm max-md:h-9`}
+        >
+          <Icon aria-hidden className="size-4" />
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  );
+}
