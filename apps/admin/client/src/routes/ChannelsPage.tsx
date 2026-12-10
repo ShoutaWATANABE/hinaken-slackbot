@@ -14,7 +14,9 @@ import { errorMessage } from "../lib/errors.js";
 
 export default function ChannelsPage() {
   const { data: channels, setData, error, loading, reload } = useAsync(api.getChannels);
+  // 対象は閉じた後も残し、閉じるアニメーションの間も説明文を表示し続ける
   const [deleting, setDeleting] = useState<Channel | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   // 先に見た目を切り替え、失敗したら元に戻す
   const toggle = async (channel: Channel, enabled: boolean) => {
@@ -101,7 +103,10 @@ export default function ChannelsPage() {
                     variant="ghost"
                     size="icon"
                     aria-label={`#${ch.channel_name} を削除`}
-                    onPress={() => setDeleting(ch)}
+                    onPress={() => {
+                      setDeleting(ch);
+                      setDeleteOpen(true);
+                    }}
                     className="data-[hovered]:bg-danger-soft data-[hovered]:text-danger"
                   >
                     <Trash2 aria-hidden className="size-4" />
@@ -114,8 +119,8 @@ export default function ChannelsPage() {
       )}
 
       <ConfirmDialog
-        isOpen={deleting !== null}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        isOpen={deleteOpen}
+        onOpenChange={setDeleteOpen}
         title="チャンネルを削除しますか？"
         description={
           deleting && (

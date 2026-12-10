@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import { Button } from "./Button.js";
@@ -92,8 +92,18 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 /** 画像があれば画像、なければ名前の頭文字を表示する */
 export function Avatar({ src, name, size = "md" }: { src?: string | null; name?: string | null; size?: "sm" | "md" | "lg" }) {
   const sizeClass = { sm: "size-6 text-[11px]", md: "size-8 text-xs", lg: "size-12 text-base" }[size];
-  if (src) {
-    return <img src={src} alt="" loading="lazy" className={twMerge("shrink-0 rounded-full object-cover", sizeClass)} />;
+  // 画像の URL が失効しているなどで読み込めなければ、頭文字の表示に切り替える
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (src && src !== failedSrc) {
+    return (
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setFailedSrc(src)}
+        className={twMerge("shrink-0 rounded-full object-cover", sizeClass)}
+      />
+    );
   }
   return (
     <span

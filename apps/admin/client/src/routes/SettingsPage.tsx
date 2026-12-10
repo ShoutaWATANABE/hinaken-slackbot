@@ -16,6 +16,7 @@ const NOTIFY_CHANNEL_KEY = "notify_channel_id";
 export default function SettingsPage() {
   const { data: settings, error, loading, reload } = useAsync(api.getSettings);
   const [editing, setEditing] = useState<Setting | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
 
   /** 保存して一覧を読み直す。失敗はトーストで知らせ、呼び出し側には例外で返す */
   const save = async (key: string, value: string) => {
@@ -98,7 +99,11 @@ export default function SettingsPage() {
                   <Cell className="font-mono text-[13px]">{s.key}</Cell>
                   <Cell className="break-all">{s.value}</Cell>
                   <Cell>
-                    <Button variant="ghost" size="icon" aria-label={`${s.key} を編集`} onPress={() => setEditing(s)}>
+                    <Button variant="ghost" size="icon" aria-label={`${s.key} を編集`} onPress={() => {
+                        setEditing(s);
+                        setEditOpen(true);
+                      }}
+                    >
                       <Pencil aria-hidden className="size-4" />
                     </Button>
                   </Cell>
@@ -110,9 +115,11 @@ export default function SettingsPage() {
       </section>
 
       {editing && (
+        // 対象は閉じた後も残し、閉じるアニメーションを最後まで再生させる
         <SettingDialog
-          isOpen
-          onOpenChange={(open) => !open && setEditing(null)}
+          key={editing.key}
+          isOpen={editOpen}
+          onOpenChange={setEditOpen}
           editing={editing}
           onSave={save}
         />
