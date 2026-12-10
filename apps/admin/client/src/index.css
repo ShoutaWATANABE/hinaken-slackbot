@@ -26,6 +26,9 @@
   --color-success-soft: var(--app-success-soft);
   --color-danger: var(--app-danger);
   --color-danger-soft: var(--app-danger-soft);
+  /* グラフの系列色(丁半・チンチロ)。dataviz の既定パレットの 1・2 番で、色覚の検証済み */
+  --color-series-chohan: var(--app-series-chohan);
+  --color-series-chinchiro: var(--app-series-chinchiro);
 
   --radius-control: 6px;
   --radius-card: 10px;
@@ -72,6 +75,8 @@
   --app-success-soft: var(--color-emerald-50);
   --app-danger: var(--color-red-600);
   --app-danger-soft: var(--color-red-50);
+  --app-series-chohan: #257de0;
+  --app-series-chinchiro: #f47230;
   color-scheme: light;
 }
 
@@ -89,6 +94,8 @@
   --app-success-soft: color-mix(in oklab, var(--color-emerald-400) 15%, transparent);
   --app-danger: var(--color-red-400);
   --app-danger-soft: color-mix(in oklab, var(--color-red-400) 15%, transparent);
+  --app-series-chohan: #338ced;
+  --app-series-chinchiro: #e76624;
   color-scheme: dark;
 }
 

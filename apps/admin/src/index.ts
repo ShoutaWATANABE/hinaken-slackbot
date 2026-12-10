@@ -5,6 +5,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import {
   getDb,
   ChannelRepository,
+  DEFAULT_BALANCE,
   MethodRepository,
   PlayStatsRepository,
   SettingsRepository,
@@ -171,6 +172,7 @@ app.get("/api/users/:user_id", async (c) => {
       rank: rankIndex >= 0 ? rankIndex + 1 : null,
       totalUsers: ranking.length,
       balance: userBalanceRepo.get(userId),
+      initialBalance: DEFAULT_BALANCE,
     },
     summary: summarizeUser(plays),
     history: plays

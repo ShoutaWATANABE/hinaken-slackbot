@@ -3,6 +3,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { Dialog, Link, Modal, ModalOverlay, ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import {
   Hash,
+  LayoutDashboard,
   LogOut,
   Menu,
   Monitor,
@@ -23,6 +24,7 @@ import { Avatar } from "./ui/Display.js";
 import { focusRing } from "./ui/styles.js";
 
 const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: "/dashboard", label: "ダッシュボード", icon: LayoutDashboard },
   { to: "/channels", label: "チャンネル", icon: Hash },
   { to: "/methods", label: "メソッド", icon: Sparkles },
   { to: "/ranking", label: "長者番付", icon: Trophy },
@@ -148,9 +150,23 @@ function SidebarContent({
       <div className="flex flex-col gap-2 border-t border-border p-2">
         <ThemeSwitcher collapsed={collapsed} />
         {me && (
-          <div className={twMerge("flex items-center gap-2 px-1 py-1", collapsed && "flex-col")}>
-            <Avatar src={me.picture} name={displayName} size="sm" />
-            {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px]">{displayName}</span>}
+          <div className={twMerge("flex items-center gap-1 px-1 py-1", collapsed && "flex-col")}>
+            {/* 自分のアイコンと名前は、自分の個人ページへのリンク */}
+            <NavLink
+              to={`/users/${me.sub}`}
+              title={collapsed ? `${displayName} の個人ページ` : undefined}
+              aria-label={collapsed ? `${displayName} の個人ページ` : undefined}
+              className={({ isActive }) =>
+                twMerge(
+                  "flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none",
+                  isActive && "bg-accent-soft",
+                  collapsed && "justify-center",
+                )
+              }
+            >
+              <Avatar src={me.picture} name={displayName} size="sm" />
+              {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px]">{displayName}</span>}
+            </NavLink>
             {/* ログアウトはサーバー側のルートなので、ルーターを通さず普通のリンクにする */}
             <Link
               href="/auth/logout"
